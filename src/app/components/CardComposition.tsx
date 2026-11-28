@@ -656,9 +656,24 @@ export default function CardComposition({
                   onStickerRemove(sticker.id);
                 }
               }}
-              className="flex h-7 w-7 items-center justify-center rounded-full border border-white bg-[#263e36] text-sm font-bold leading-none text-white shadow-lg transition hover:bg-[#173f35] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#285347]"
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-[#ded5c8] bg-white text-[#173f35] shadow-md transition hover:border-[#c99a5b] hover:bg-[#fffaf3] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#285347]"
             >
-              Ã—
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                className="h-4 w-4"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M4 7h16" />
+                <path d="M9 7V4h6v3" />
+                <path d="M7 7l1 13h8l1-13" />
+                <path d="M10 11v5" />
+                <path d="M14 11v5" />
+              </svg>
             </span>
           </span>
         )}
@@ -669,19 +684,16 @@ export default function CardComposition({
   return (
     <div
       data-card-composition-canvas="true"
-      className="relative h-full min-h-0 w-full overflow-hidden bg-[#fffdf9] text-[#173f35]"
+      className="relative h-full min-h-0 w-full overflow-hidden bg-white text-[#173f35]"
       style={{
         aspectRatio,
 
         containerType: "inline-size",
 
-        background: layout.showArtwork
-          ? undefined
-          : `linear-gradient(180deg, ${cardInsideColors.background}, #f5eddf)`,
+        background: layout.showArtwork ? undefined : "#ffffff",
+        backgroundColor: layout.showArtwork ? undefined : "#ffffff",
 
-        boxShadow: layout.showArtwork
-          ? undefined
-          : `inset 0 0 0 8px ${cardInsideColors.background}, inset 0 0 0 10px ${cardInsideColors.border}`,
+        boxShadow: undefined,
       }}
     >
       {layout.showArtwork ? (
@@ -707,14 +719,7 @@ export default function CardComposition({
       ) : (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[#fffdf9]"
-        />
-      )}
-
-      {showEditGuides && (
-        <div
-          className="pointer-events-none absolute inset-[14px] z-[2] rounded-[1.25rem] border border-white/25 bg-white/5"
-          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-white"
         />
       )}
 

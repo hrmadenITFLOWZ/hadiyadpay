@@ -53,6 +53,9 @@ import {
 } from "./editor/EditorToolRail";
 
 import EditorStage from "./editor/EditorStage";
+import EditorFrontPage from "./editor/EditorFrontPage";
+import EditorInsideLeftPage from "./editor/EditorInsideLeftPage";
+import EditorInsideRightPage from "./editor/EditorInsideRightPage";
 
 import {
   type EditorStagePosition,
@@ -244,7 +247,8 @@ export default function CardBuilder({
 
   const draft = editorState.draft;
 
-  const activeSideData = draft.inside;
+  const activeSideData =
+    activeStagePosition === "front" ? draft.front : draft.inside;
 
   const currentTextStyle = activeSideData.textStyles[activeTextLayer];
 
@@ -920,36 +924,46 @@ export default function CardBuilder({
   };
 
   const handleToolSelect = (tool: EditorTool) => {
-    setActivePage("inside");
+    const editingFront = activeStagePosition === "front";
 
-    if (
-      activeStagePosition !== "inside-left" &&
-      activeStagePosition !== "inside-right"
-    ) {
-      setActiveStagePosition("inside-left");
+    if (editingFront) {
+      setActivePage("front");
+
+      if (draft.side !== "front") {
+        commitAction({
+          type: "SET_SIDE",
+          side: "front",
+        });
+      }
+    } else {
+      setActivePage("inside");
+
+      if (draft.side !== "inside") {
+        commitAction({
+          type: "SET_SIDE",
+          side: "inside",
+        });
+      }
     }
 
     setActiveTool(tool);
 
     if (tool === "text") {
       setSelectedLayer("text");
-
       setSelectedStickerId(null);
-
       return;
     }
 
     if (tool === "photo") {
       setSelectedLayer("photo");
-
       setSelectedStickerId(null);
-
       return;
     }
 
-    setSelectedLayer("sticker");
+    if (tool === "stickers") {
+      setSelectedLayer("sticker");
+    }
   };
-
   const handlePageChange = (page: EditorPage) => {
     setActivePage(page);
     setSelectedStickerId(null);
@@ -979,6 +993,7 @@ export default function CardBuilder({
 
   const handleStagePositionChange = (position: EditorStagePosition) => {
     setActiveStagePosition(position);
+    setActiveTool(null);
     setSelectedStickerId(null);
 
     if (position === "front") {
@@ -1004,16 +1019,23 @@ export default function CardBuilder({
   };
 
   const handleContinueFromTopBar = () => {
-    if (activePage === "front") {
-      handlePageChange("inside");
+    if (activeStagePosition === "front") {
+      handleStagePositionChange("inside-left");
+      return;
+    }
 
+    if (activeStagePosition === "inside-left") {
+      handleStagePositionChange("inside-right");
+      return;
+    }
+
+    if (activeStagePosition === "inside-right") {
+      handleStagePositionChange("back");
       return;
     }
 
     setCheckoutError(null);
-
     setSelectedStickerId(null);
-
     setIsCheckoutOpen(true);
   };
 
@@ -1345,18 +1367,91 @@ export default function CardBuilder({
 
             <EditorStage
               activePosition={activeStagePosition}
+              orientation={card.orientation}
               front={
-                <OpenCardPreview
+                <EditorFrontPage
                   card={card}
                   language={currentLanguage}
-                  inside={draft.inside}
-                  isOpen={false}
                   onOpen={() => handleStagePositionChange("inside-left")}
                 />
               }
-              inside={renderInsidePreview()}
+              insideLeft={
+                <EditorInsideLeftPage
+                  inside={draft.inside}
+                  interactive={draft.previewMode === "edit"}
+                  showEditGuides={draft.previewMode === "edit"}
+                  selected={selectedLayer === "photo"}
+                  onRequestPhoto={() => {
+                    setSelectedLayer("photo");
+                    setSelectedStickerId(null);
+                  }}
+                  onPhotoSelect={() => {
+                    setSelectedLayer("photo");
+                    setSelectedStickerId(null);
+                  }}
+                  onPhotoRemove={() => {
+                    commitAction({
+                      type: "REMOVE_PHOTO",
+                    });
+
+                    setSelectedLayer("text");
+                    setSelectedStickerId(null);
+                  }}
+                  onPhotoPositionChange={(position, recordHistory) => {
+                    dispatch({
+                      type: "ADJUST_PHOTO",
+                      changes: position,
+                      recordHistory: false,
+                    });
+
+                    setHasUnsavedChanges(true);
+
+                    if (recordHistory) {
+                      dispatch({
+                        type: "COMMIT_DRAFT",
+                      });
+                    }
+                  }}
+                />
+              }
+              insideRight={
+                <EditorInsideRightPage
+                  card={card}
+                  language={currentLanguage}
+                  inside={draft.inside}
+                  interactive={draft.previewMode === "edit"}
+                  showEditGuides={draft.previewMode === "edit"}
+                  activeTextLayer={activeTextLayer}
+                  selectedLayer={selectedLayer}
+                  selectedStickerId={selectedStickerId}
+                  onTextSelect={(layer) => {
+                    setActiveTextLayer(layer);
+                    setSelectedLayer("text");
+                    setSelectedStickerId(null);
+                  }}
+                  onTextPositionChange={(layer, position, recordHistory) => {
+                    dispatch({
+                      type: "SET_TEXT_POSITION",
+                      layer,
+                      position,
+                      recordHistory: false,
+                    });
+
+                    setHasUnsavedChanges(true);
+
+                    if (recordHistory) {
+                      dispatch({
+                        type: "COMMIT_DRAFT",
+                      });
+                    }
+                  }}
+                  onStickerSelect={handleSelectSticker}
+                  onStickerChange={handleStickerChange}
+                  onStickerRemove={handleRemoveSticker}
+                />
+              }
               back={
-                <div className="flex aspect-[2/3] h-[92%] max-h-[46rem] items-center justify-center overflow-hidden border border-[#ded5c8] bg-[#fffdf9] shadow-xl">
+                <div className="flex h-full w-full items-center justify-center overflow-hidden border border-[#ded5c8] bg-white shadow-xl">
                   <div className="px-8 text-center">
                     <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-[#d8bd8d] bg-[#faf5eb] font-serif text-base font-bold text-[#9a7441]">
                       MH
@@ -1373,16 +1468,29 @@ export default function CardBuilder({
                 </div>
               }
               toolRail={
-                <EditorToolRail
-                  language={currentLanguage}
-                  activeTool={activeTool}
-                  hasPhoto={Boolean(
-                    activeSideData.photo &&
-                    !activeSideData.photo.requiresReselection,
-                  )}
-                  stickerCount={activeSideData.stickers.length}
-                  onToolSelect={handleToolSelect}
-                />
+                activeStagePosition === "back" ? null : (
+                  <EditorToolRail
+                    language={currentLanguage}
+                    surface={
+                      activeStagePosition === "front" ? "front" : "inside"
+                    }
+                    activeTool={activeTool}
+                    hasPhoto={
+                      activeStagePosition === "front"
+                        ? false
+                        : Boolean(
+                            draft.inside.photo &&
+                            !draft.inside.photo.requiresReselection,
+                          )
+                    }
+                    stickerCount={
+                      activeStagePosition === "front"
+                        ? draft.front.stickers.length
+                        : draft.inside.stickers.length
+                    }
+                    onToolSelect={handleToolSelect}
+                  />
+                )
               }
               toolPanel={
                 <div className="space-y-4 p-3.5 sm:p-4">
@@ -1453,8 +1561,8 @@ export default function CardBuilder({
           card={card}
           language={currentLanguage}
           inside={draft.inside}
-          activePage={activePage}
-          onPageChange={handlePageChange}
+          activePosition={activeStagePosition}
+          onPositionChange={handleStagePositionChange}
         />
       </div>
 
