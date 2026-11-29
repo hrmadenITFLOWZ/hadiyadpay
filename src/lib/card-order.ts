@@ -1,4 +1,4 @@
-﻿import { isEditorTextFontFamily } from "./card-editor";
+import { isEditorTextFontFamily } from "./card-editor";
 import {
   createEditorRuntimeState,
   editorColorOptions,
@@ -637,6 +637,33 @@ export function parseOrderDraft(
 
   const defaults = createEditorRuntimeState(card, language).draft;
 
+  /*
+   * De huidige database bewaart één fotobestand voor
+   * de binnenkant. Bepaal daarom vanuit de opgeslagen
+   * draft op welke fysieke binnenpagina dat bestand hoort.
+   */
+  const rawInsideLeft = isRecord(value.insideLeft) ? value.insideLeft : null;
+
+  const rawInsideRight = isRecord(value.inside) ? value.inside : null;
+
+  const insideLeftExpectsPhoto =
+    rawInsideLeft?.photo !== null && rawInsideLeft?.photo !== undefined;
+
+  const insideRightExpectsPhoto =
+    rawInsideRight?.photo !== null && rawInsideRight?.photo !== undefined;
+
+  if (insideLeftExpectsPhoto && insideRightExpectsPhoto) {
+    throw new Error("Only one inside card photo is currently supported");
+  }
+
+  const hasInsideLeftPhoto = hasInsidePhoto && insideLeftExpectsPhoto;
+
+  const hasInsideRightPhoto = hasInsidePhoto && insideRightExpectsPhoto;
+
+  if (hasInsidePhoto && !insideLeftExpectsPhoto && !insideRightExpectsPhoto) {
+    throw new Error("Unexpected card photo");
+  }
+
   return {
     side: value.side === "inside" ? "inside" : "front",
 
@@ -664,7 +691,7 @@ export function parseOrderDraft(
         ? parseSide(
             value.insideLeft,
             defaults.insideLeft,
-            hasInsidePhoto,
+            hasInsideLeftPhoto,
             strictPhotoValidation,
           )
         : defaults.insideLeft,
@@ -675,7 +702,7 @@ export function parseOrderDraft(
     inside: parseSide(
       value.inside,
       defaults.inside,
-      hasInsidePhoto,
+      hasInsideRightPhoto,
       strictPhotoValidation,
     ),
   };
