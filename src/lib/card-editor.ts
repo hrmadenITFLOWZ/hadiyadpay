@@ -164,6 +164,7 @@ export interface EditorSideState {
    */
   hiddenStickerSlots?: {
     top: boolean;
+    photo: boolean;
     bottom: boolean;
   };
 }
@@ -235,7 +236,7 @@ export type EditorAction =
   | {
       type: "HIDE_STICKER_SLOT";
 
-      slot: "top" | "bottom";
+      slot: "top" | "photo" | "bottom";
     }
   | {
       type: "SET_FIELD";
@@ -602,6 +603,7 @@ const createSideState = (
 
     hiddenStickerSlots: {
       top: false,
+      photo: false,
       bottom: false,
     },
   };
@@ -968,6 +970,8 @@ function normalizeSideState(
     hiddenStickerSlots: {
       top: candidate.hiddenStickerSlots?.top === true,
 
+      photo: candidate.hiddenStickerSlots?.photo === true,
+
       bottom: candidate.hiddenStickerSlots?.bottom === true,
     },
   };
@@ -1209,6 +1213,7 @@ export function editorReducer(
 
       const currentHiddenSlots = currentState.hiddenStickerSlots ?? {
         top: false,
+        photo: false,
         bottom: false,
       };
 

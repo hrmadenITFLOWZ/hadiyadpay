@@ -253,7 +253,11 @@ export default function CardBuilder({
   const draft = editorState.draft;
 
   const activeSideData =
-    activeStagePosition === "front" ? draft.front : draft.inside;
+    activeStagePosition === "front"
+      ? draft.front
+      : activeStagePosition === "inside-left"
+        ? draft.insideLeft
+        : draft.inside;
 
   const currentTextStyle = activeSideData.textStyles[activeTextLayer];
 

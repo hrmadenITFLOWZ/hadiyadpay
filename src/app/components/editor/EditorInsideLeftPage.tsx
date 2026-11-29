@@ -37,7 +37,7 @@ interface EditorInsideLeftPageProps {
 
   onRequestSticker?: (position: EditorPosition) => void;
 
-  onRemoveStickerSlot?: (slot: "top" | "bottom") => void;
+  onRemoveStickerSlot?: (slot: "top" | "photo" | "bottom") => void;
 
   onPhotoSelect?: () => void;
 
