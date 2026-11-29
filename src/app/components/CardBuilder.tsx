@@ -1591,14 +1591,6 @@ export default function CardBuilder({
                     <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-[#d8bd8d] bg-[#faf5eb] font-serif text-base font-bold text-[#9a7441]">
                       MH
                     </div>
-
-                    <p className="mt-4 font-serif text-xl text-[#173f35]">
-                      My Hadiyad
-                    </p>
-
-                    <p className="mx-auto mt-2 max-w-xs text-xs leading-5 text-stone-400">
-                      {text.backDescription}
-                    </p>
                   </div>
                 </div>
               }
