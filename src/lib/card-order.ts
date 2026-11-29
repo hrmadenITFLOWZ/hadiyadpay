@@ -1,4 +1,4 @@
-import { isEditorTextFontFamily } from "./card-editor";
+﻿import { isEditorTextFontFamily } from "./card-editor";
 import {
   createEditorRuntimeState,
   editorColorOptions,
@@ -15,6 +15,7 @@ import {
   type EditorPosition,
   type EditorSideState,
   type EditorSticker,
+  type EditorTextBox,
   type EditorTextFontFamily,
   type EditorTextLayer,
   type EditorTextStyle,
@@ -341,6 +342,48 @@ function parseSide(
     {} as Record<EditorTextLayer, EditorPosition>,
   );
 
+  const textBoxes: EditorTextBox[] = Array.isArray(value.textBoxes)
+    ? value.textBoxes.slice(0, 20).flatMap((rawTextBox, index) => {
+        if (!isRecord(rawTextBox)) {
+          return [];
+        }
+
+        const id =
+          typeof rawTextBox.id === "string" &&
+          rawTextBox.id.length > 0 &&
+          rawTextBox.id.length <= 120
+            ? rawTextBox.id
+            : `legacy-text-${index + 1}`;
+
+        const style = parseStyle(rawTextBox.style, fallback.textStyle);
+
+        return [
+          {
+            id,
+
+            value:
+              typeof rawTextBox.value === "string"
+                ? rawTextBox.value.slice(0, 800)
+                : "",
+
+            x: boundedNumber(rawTextBox.x, 0, 100, 50),
+
+            y: boundedNumber(rawTextBox.y, 0, 100, 50),
+
+            width: boundedNumber(rawTextBox.width, 12, 92, 62),
+
+            scale: boundedNumber(rawTextBox.scale, 0.4, 3, 1),
+
+            rotation: boundedNumber(rawTextBox.rotation, -180, 180, 0),
+
+            zIndex: boundedInteger(rawTextBox.zIndex, 1, 1000, index + 1),
+
+            style,
+          },
+        ];
+      })
+    : [];
+
   const stickers = parseStickers(value.stickers);
 
   let photo: EditorPhotoLayer | null = null;
@@ -410,6 +453,8 @@ function parseSide(
 
     textPositions,
 
+    textBoxes,
+
     photo,
 
     stickers,
@@ -466,6 +511,26 @@ export function serializeEditorDraft(
     textStyles: side.textStyles,
 
     textPositions: side.textPositions,
+
+    textBoxes: (side.textBoxes ?? []).slice(0, 20).map((textBox) => ({
+      id: textBox.id,
+
+      value: textBox.value.slice(0, 800),
+
+      x: boundedNumber(textBox.x, 0, 100, 50),
+
+      y: boundedNumber(textBox.y, 0, 100, 50),
+
+      width: boundedNumber(textBox.width, 12, 92, 62),
+
+      scale: boundedNumber(textBox.scale, 0.4, 3, 1),
+
+      rotation: boundedNumber(textBox.rotation, -180, 180, 0),
+
+      zIndex: boundedInteger(textBox.zIndex, 1, 1000, 1),
+
+      style: textBox.style,
+    })),
 
     stickers: (side.stickers ?? [])
       .slice(0, MAX_STICKERS_PER_SIDE)

@@ -2,7 +2,7 @@
 
 import { getCardComposition } from "./card-composition";
 
-export const DRAFT_STORAGE_VERSION = 9;
+export const DRAFT_STORAGE_VERSION = 10;
 
 export const DRAFT_STORAGE_PREFIX = "hadiyadpay:editor-draft";
 
@@ -19,6 +19,17 @@ export const STICKER_ROTATION_MIN = -180;
 export const STICKER_ROTATION_MAX = 180;
 
 export const MAX_STICKERS_PER_SIDE = 20;
+
+export const MAX_TEXT_BOXES_PER_SIDE = 20;
+
+export const TEXT_BOX_SCALE_MIN = 0.4;
+export const TEXT_BOX_SCALE_MAX = 3;
+
+export const TEXT_BOX_ROTATION_MIN = -180;
+export const TEXT_BOX_ROTATION_MAX = 180;
+
+export const TEXT_BOX_WIDTH_MIN = 12;
+export const TEXT_BOX_WIDTH_MAX = 92;
 
 export type EditorSide = "front" | "inside";
 
@@ -74,6 +85,52 @@ export interface EditorTextStyle {
   italic: boolean;
   underline: boolean;
 }
+
+export interface EditorTextBox {
+  /*
+   * Unieke ID voor deze losse tekstbox.
+   */
+  id: string;
+
+  /*
+   * Vrije tekstinhoud.
+   */
+  value: string;
+
+  /*
+   * Positie als percentage van het kaartcanvas.
+   */
+  x: number;
+  y: number;
+
+  /*
+   * Breedte als percentage van het kaartcanvas.
+   */
+  width: number;
+
+  /*
+   * Schaal en rotatie van de tekstbox.
+   */
+  scale: number;
+  rotation: number;
+
+  /*
+   * Volgorde ten opzichte van andere tekstboxen.
+   */
+  zIndex: number;
+
+  /*
+   * Eigen opmaak voor deze tekstbox.
+   */
+  style: EditorTextStyle;
+}
+
+export type EditorTextBoxChanges = Partial<
+  Pick<
+    EditorTextBox,
+    "value" | "x" | "y" | "width" | "scale" | "rotation" | "zIndex" | "style"
+  >
+>;
 
 export interface EditorPhotoLayer {
   src?: string;
@@ -172,6 +229,14 @@ export interface EditorSideState {
 
   textPositions: Record<EditorTextLayer, EditorPosition>;
 
+  /*
+   * Nieuwe Greetz-achtige vrije tekstobjecten.
+   *
+   * De legacy tekstvelden blijven tijdelijk aanwezig voor
+   * bestaande drafts en opgeslagen bestellingen.
+   */
+  textBoxes: EditorTextBox[];
+
   photo: EditorPhotoLayer | null;
 
   stickers: EditorSticker[];
@@ -262,6 +327,32 @@ export type EditorAction =
       field: "recipient" | "sender" | "message";
 
       value: string;
+    }
+  | {
+      type: "ADD_TEXT_BOX";
+
+      textBox: EditorTextBox;
+    }
+  | {
+      type: "UPDATE_TEXT_BOX";
+
+      textBoxId: string;
+
+      changes: EditorTextBoxChanges;
+
+      recordHistory?: boolean;
+    }
+  | {
+      type: "REMOVE_TEXT_BOX";
+
+      textBoxId: string;
+    }
+  | {
+      type: "DUPLICATE_TEXT_BOX";
+
+      textBoxId: string;
+
+      newTextBoxId: string;
     }
   | {
       type: "SET_TEXT_STYLE";
@@ -639,6 +730,12 @@ const createSideState = (
       },
     },
 
+    /*
+     * Nieuwe kaarten starten zonder vaste tekstobjecten.
+     * Klikken op Tekst zal straks een vrije tekstbox maken.
+     */
+    textBoxes: [],
+
     photo: null,
 
     stickers: [],
@@ -887,6 +984,94 @@ function normalizePhoto(
   };
 }
 
+function normalizeTextBox(
+  rawTextBox: unknown,
+  fallbackZIndex: number,
+): EditorTextBox | null {
+  if (
+    !rawTextBox ||
+    typeof rawTextBox !== "object" ||
+    Array.isArray(rawTextBox)
+  ) {
+    return null;
+  }
+
+  const candidate = rawTextBox as Partial<EditorTextBox>;
+
+  if (
+    typeof candidate.id !== "string" ||
+    candidate.id.length === 0 ||
+    candidate.id.length > 120
+  ) {
+    return null;
+  }
+
+  const fallbackStyle = createDefaultTextStyle("#173f35");
+
+  return {
+    id: candidate.id,
+
+    value:
+      typeof candidate.value === "string" ? candidate.value.slice(0, 800) : "",
+
+    x: clampPosition(Number(candidate.x ?? 50)),
+
+    y: clampPosition(Number(candidate.y ?? 50)),
+
+    width: clampFinite(
+      Number(candidate.width ?? 62),
+      TEXT_BOX_WIDTH_MIN,
+      TEXT_BOX_WIDTH_MAX,
+      62,
+    ),
+
+    scale: clampFinite(
+      Number(candidate.scale ?? 1),
+      TEXT_BOX_SCALE_MIN,
+      TEXT_BOX_SCALE_MAX,
+      1,
+    ),
+
+    rotation: clampFinite(
+      Number(candidate.rotation ?? 0),
+      TEXT_BOX_ROTATION_MIN,
+      TEXT_BOX_ROTATION_MAX,
+      0,
+    ),
+
+    zIndex: clampFinite(
+      Number(candidate.zIndex ?? fallbackZIndex),
+      1,
+      1000,
+      fallbackZIndex,
+    ),
+
+    style: normalizeTextStyle(candidate.style, fallbackStyle, false),
+  };
+}
+
+function normalizeTextBoxes(rawTextBoxes: unknown): EditorTextBox[] {
+  if (!Array.isArray(rawTextBoxes)) {
+    return [];
+  }
+
+  const normalized: EditorTextBox[] = [];
+  const usedIds = new Set<string>();
+
+  for (const rawTextBox of rawTextBoxes.slice(0, MAX_TEXT_BOXES_PER_SIDE)) {
+    const textBox = normalizeTextBox(rawTextBox, normalized.length + 1);
+
+    if (!textBox || usedIds.has(textBox.id)) {
+      continue;
+    }
+
+    usedIds.add(textBox.id);
+    normalized.push(textBox);
+  }
+
+  return normalized;
+}
+
 function normalizeSideState(
   rawSideState: unknown,
   card: CardOption,
@@ -1006,6 +1191,8 @@ function normalizeSideState(
     },
 
     textPositions,
+
+    textBoxes: normalizeTextBoxes(candidate.textBoxes),
 
     photo: normalizePhoto(candidate.photo, storageVersion),
 
@@ -1279,6 +1466,142 @@ export function editorReducer(
 
     case "SET_FIELD": {
       return withSideFieldUpdate(state, action.field, action.value);
+    }
+
+    case "ADD_TEXT_BOX": {
+      const currentState = getSideState(state.draft, state.draft.side);
+
+      if (currentState.textBoxes.length >= MAX_TEXT_BOXES_PER_SIDE) {
+        return state;
+      }
+
+      const nextDraft = setSideState(state.draft, state.draft.side, {
+        textBoxes: [...currentState.textBoxes, action.textBox],
+      });
+
+      return pushHistory(state, nextDraft);
+    }
+
+    case "UPDATE_TEXT_BOX": {
+      const currentState = getSideState(state.draft, state.draft.side);
+
+      const currentTextBox = currentState.textBoxes.find(
+        (textBox) => textBox.id === action.textBoxId,
+      );
+
+      if (!currentTextBox) {
+        return state;
+      }
+
+      const nextTextBoxes = currentState.textBoxes.map((textBox) => {
+        if (textBox.id !== action.textBoxId) {
+          return textBox;
+        }
+
+        return {
+          ...textBox,
+          ...action.changes,
+
+          value:
+            action.changes.value !== undefined
+              ? String(action.changes.value).slice(0, 800)
+              : textBox.value,
+
+          x: clampPosition(Number(action.changes.x ?? textBox.x)),
+
+          y: clampPosition(Number(action.changes.y ?? textBox.y)),
+
+          width: clampFinite(
+            Number(action.changes.width ?? textBox.width),
+            TEXT_BOX_WIDTH_MIN,
+            TEXT_BOX_WIDTH_MAX,
+            textBox.width,
+          ),
+
+          scale: clampFinite(
+            Number(action.changes.scale ?? textBox.scale),
+            TEXT_BOX_SCALE_MIN,
+            TEXT_BOX_SCALE_MAX,
+            textBox.scale,
+          ),
+
+          rotation: clampFinite(
+            Number(action.changes.rotation ?? textBox.rotation),
+            TEXT_BOX_ROTATION_MIN,
+            TEXT_BOX_ROTATION_MAX,
+            textBox.rotation,
+          ),
+
+          style:
+            action.changes.style !== undefined
+              ? {
+                  ...textBox.style,
+                  ...action.changes.style,
+                }
+              : textBox.style,
+        };
+      });
+
+      const nextDraft = setSideState(state.draft, state.draft.side, {
+        textBoxes: nextTextBoxes,
+      });
+
+      return action.recordHistory === false
+        ? {
+            ...state,
+
+            draft: nextDraft,
+          }
+        : pushHistory(state, nextDraft);
+    }
+
+    case "REMOVE_TEXT_BOX": {
+      const currentState = getSideState(state.draft, state.draft.side);
+
+      const nextDraft = setSideState(state.draft, state.draft.side, {
+        textBoxes: currentState.textBoxes.filter(
+          (textBox) => textBox.id !== action.textBoxId,
+        ),
+      });
+
+      return pushHistory(state, nextDraft);
+    }
+
+    case "DUPLICATE_TEXT_BOX": {
+      const currentState = getSideState(state.draft, state.draft.side);
+
+      const sourceTextBox = currentState.textBoxes.find(
+        (textBox) => textBox.id === action.textBoxId,
+      );
+
+      if (
+        !sourceTextBox ||
+        currentState.textBoxes.length >= MAX_TEXT_BOXES_PER_SIDE
+      ) {
+        return state;
+      }
+
+      const duplicatedTextBox: EditorTextBox = {
+        ...sourceTextBox,
+
+        id: action.newTextBoxId,
+
+        x: clampPosition(sourceTextBox.x + 5),
+
+        y: clampPosition(sourceTextBox.y + 5),
+
+        zIndex:
+          Math.max(
+            0,
+            ...currentState.textBoxes.map((textBox) => textBox.zIndex),
+          ) + 1,
+      };
+
+      const nextDraft = setSideState(state.draft, state.draft.side, {
+        textBoxes: [...currentState.textBoxes, duplicatedTextBox],
+      });
+
+      return pushHistory(state, nextDraft);
     }
 
     case "SET_TEXT_STYLE": {
