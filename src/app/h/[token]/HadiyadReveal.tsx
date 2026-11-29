@@ -9,13 +9,23 @@ import {
   type SyntheticEvent,
 } from "react";
 
-import type { CardLanguage, CardOccasion } from "../../../lib/card-types";
+import type {
+  CardLanguage,
+  CardOccasion,
+  CardOption,
+} from "../../../lib/card-types";
+
+import type { EditorDraft } from "../../../lib/card-editor";
+
+import CardComposition from "../../components/CardComposition";
 
 type RevealState =
   "closed" | "showing-cover" | "preparing" | "opening" | "open";
 
 interface HadiyadRevealProps {
   token: string;
+  card: CardOption;
+  draft: EditorDraft;
   language: CardLanguage;
   cardTitle: string;
   orientation: "portrait" | "landscape";
@@ -200,6 +210,8 @@ function sleep(milliseconds: number): Promise<void> {
 
 export default function HadiyadReveal({
   token,
+  card,
+  draft,
   language,
   cardTitle,
   orientation,
@@ -664,11 +676,13 @@ export default function HadiyadReveal({
                 onKeyDown={handleCardKeyDown}
               >
                 <div className="hadiyad-inside-right">
-                  <img
-                    src={insideUrl}
-                    alt={cardTitle}
-                    className="hadiyad-inside-image"
-                    decoding="async"
+                  <CardComposition
+                    card={card}
+                    language={language}
+                    cardSide="inside"
+                    side={draft.inside}
+                    interactive={false}
+                    showEditGuides={false}
                   />
                 </div>
 
@@ -687,12 +701,13 @@ export default function HadiyadReveal({
                   </div>
 
                   <div className="hadiyad-cover-back">
-                    <img
-                      src={insidePhotoUrl}
-                      alt=""
-                      aria-hidden="true"
-                      className="hadiyad-inside-photo-image"
-                      decoding="async"
+                    <CardComposition
+                      card={card}
+                      language={language}
+                      cardSide="inside"
+                      side={draft.insideLeft}
+                      interactive={false}
+                      showEditGuides={false}
                     />
 
                     <div

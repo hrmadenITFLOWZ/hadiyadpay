@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 
 import { cardOptions } from "../../data/cardOptions";
 
+import { parseOrderDraft } from "../../../lib/card-order";
+
 import { getOrderForShareToken } from "../../../lib/server/share-access";
 
 import HadiyadReveal from "./HadiyadReveal";
@@ -117,9 +119,45 @@ export default async function SharedCardPage({
     notFound();
   }
 
+  const hasInsidePhoto = sharedOrder.photo_inside !== null;
+
+  const revealDraft = parseOrderDraft(
+    sharedOrder.customization,
+    card,
+    sharedOrder.language,
+    false,
+    hasInsidePhoto,
+    false,
+  );
+
+  /*
+   * De database bewaart momenteel één binnenfoto.
+   * Koppel het bestand aan de fysieke binnenpagina
+   * waarop de opgeslagen fotometadata staat.
+   */
+  if (sharedOrder.photo_inside && sharedOrder.photo_inside_mime) {
+    const photoDataUrl = `data:${sharedOrder.photo_inside_mime};base64,${sharedOrder.photo_inside.toString("base64")}`;
+
+    if (revealDraft.insideLeft.photo) {
+      revealDraft.insideLeft.photo = {
+        ...revealDraft.insideLeft.photo,
+        src: photoDataUrl,
+        requiresReselection: false,
+      };
+    } else if (revealDraft.inside.photo) {
+      revealDraft.inside.photo = {
+        ...revealDraft.inside.photo,
+        src: photoDataUrl,
+        requiresReselection: false,
+      };
+    }
+  }
+
   return (
     <HadiyadReveal
       token={token}
+      card={card}
+      draft={revealDraft}
       language={sharedOrder.language}
       cardTitle={card.title[sharedOrder.language]}
       orientation={card.orientation}
