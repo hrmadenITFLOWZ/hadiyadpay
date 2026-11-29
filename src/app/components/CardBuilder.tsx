@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import {
   useEffect,
@@ -1085,7 +1085,11 @@ export default function CardBuilder({
         ),
       );
 
-      const photo = draft.inside.photo;
+      /*
+       * Checkout gebruikt momenteel één binnenfoto.
+       * Geef voorrang aan de fysieke linker binnenpagina.
+       */
+      const photo = draft.insideLeft.photo ?? draft.inside.photo;
 
       if (photo) {
         if (photo.requiresReselection || !photo.src) {
