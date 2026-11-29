@@ -938,6 +938,21 @@ export default function CardBuilder({
     } else {
       setActivePage("inside");
 
+      /*
+       * Binnenkant:
+       *
+       * Photos horen bij Inside left.
+       * Text en Stickers horen bij Inside right.
+       *
+       * Hierdoor staat de pagina waarop de bewerking terechtkomt
+       * altijd direct rechts van het geopende toolmenu.
+       */
+      if (tool === "photo") {
+        setActiveStagePosition("inside-left");
+      } else {
+        setActiveStagePosition("inside-right");
+      }
+
       if (draft.side !== "inside") {
         commitAction({
           type: "SET_SIDE",
@@ -1493,62 +1508,68 @@ export default function CardBuilder({
                 )
               }
               toolPanel={
-                <div className="space-y-4 p-3.5 sm:p-4">
-                  <PreviewControls
-                    activeMode={draft.previewMode}
-                    onSelect={(mode: EditorPreviewMode) =>
-                      commitAction({
-                        type: "SET_PREVIEW_MODE",
-                        mode,
-                      })
-                    }
-                    labels={{
-                      edit: text.editing,
-                      clean: text.preview,
-                      full: text.full,
-                    }}
-                  />
+                activeTool === "stickers" ? (
+                  <div className="h-full min-h-0 overflow-y-auto px-4 pb-5 pt-4">
+                    {renderActiveToolPanel()}
+                  </div>
+                ) : (
+                  <div className="space-y-4 p-3.5 sm:p-4">
+                    <PreviewControls
+                      activeMode={draft.previewMode}
+                      onSelect={(mode: EditorPreviewMode) =>
+                        commitAction({
+                          type: "SET_PREVIEW_MODE",
+                          mode,
+                        })
+                      }
+                      labels={{
+                        edit: text.editing,
+                        clean: text.preview,
+                        full: text.full,
+                      }}
+                    />
 
-                  {renderActiveToolPanel()}
+                    {renderActiveToolPanel()}
 
-                  <details className="rounded-2xl border border-stone-200 bg-white">
-                    <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-xs font-semibold text-stone-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#285347]">
-                      <span>{text.moreOptions}</span>
-                      <span aria-hidden="true" className="text-stone-400">
-                        ↓
-                      </span>
-                    </summary>
+                    <details className="rounded-2xl border border-stone-200 bg-white">
+                      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-xs font-semibold text-stone-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#285347]">
+                        <span>{text.moreOptions}</span>
+                        <span aria-hidden="true" className="text-stone-400">
+                          ↓
+                        </span>
+                      </summary>
 
-                    <div className="border-t border-stone-100 p-3">
-                      <ResetControls
-                        onResetActiveSide={() => {
-                          commitAction({
-                            type: "RESET_ACTIVE_SIDE",
-                            card,
-                            currentLanguage,
-                          });
+                      <div className="border-t border-stone-100 p-3">
+                        <ResetControls
+                          onResetActiveSide={() => {
+                            commitAction({
+                              type: "RESET_ACTIVE_SIDE",
+                              card,
+                              currentLanguage,
+                            });
 
-                          setActiveTool(null);
-                          setSelectedLayer("text");
-                          setSelectedStickerId(null);
-                        }}
-                        onResetCard={handleResetCard}
-                        labels={{
-                          activeSide: text.resetSide,
-                          card: text.resetCard,
-                        }}
-                      />
-                    </div>
-                  </details>
+                            setActiveTool(null);
+                            setSelectedLayer("text");
+                            setSelectedStickerId(null);
+                          }}
+                          onResetCard={handleResetCard}
+                          labels={{
+                            activeSide: text.resetSide,
+                            card: text.resetCard,
+                          }}
+                        />
+                      </div>
+                    </details>
 
-                  <EditorStatus
-                    currentLanguage={currentLanguage}
-                    shareNotice={null}
-                    photoRequiresReselection={Boolean(
-                      activeSideData.photo?.requiresReselection,
-                    )}
-                  />
-                </div>
+                    <EditorStatus
+                      currentLanguage={currentLanguage}
+                      shareNotice={null}
+                      photoRequiresReselection={Boolean(
+                        activeSideData.photo?.requiresReselection,
+                      )}
+                    />
+                  </div>
+                )
               }
               isToolPanelOpen={Boolean(activeTool)}
               closePanelLabel={text.closePanel}

@@ -40,38 +40,6 @@ interface StickerControlsProps {
 
 const MAX_STICKERS = 20;
 
-const getStickerPreviewScale = (assetId: string): number => {
-  const scales: Record<string, number> = {
-    "myhadiyad-heart-burgundy": 1,
-
-    "myhadiyad-hearts-dusty-pink": 1.65,
-    "myhadiyad-star-antique-gold": 1.35,
-    "myhadiyad-sparkles-gold": 1.15,
-    "myhadiyad-bow-dusty-rose": 1.55,
-    "myhadiyad-gift-burgundy-gold": 1.6,
-    "myhadiyad-confetti-celebration": 1.15,
-
-    "myhadiyad-flower-burgundy-sprig": 1.7,
-    "myhadiyad-jasmine-cream": 1.65,
-    "myhadiyad-olive-branch": 1.65,
-    "myhadiyad-floral-corner": 1.75,
-
-    "myhadiyad-heritage-vase-flowers": 1.9,
-    "myhadiyad-doves-olive": 1.75,
-    "myhadiyad-dates-bowl": 1.9,
-
-    "myhadiyad-birthday-cake": 1.8,
-    "myhadiyad-balloons-pastel": 1.6,
-
-    "gold-sparkle-01": 1,
-    "henna-flower-01": 1,
-    "gold-rings-01": 1,
-    "soft-heart-01": 1.75,
-    "floral-sprig-01": 1,
-  };
-
-  return scales[assetId] ?? 1;
-};
 export default function StickerControls({
   language,
   stickers,
@@ -110,12 +78,6 @@ export default function StickerControls({
         <h2 className="text-lg font-semibold tracking-tight text-[#173f35]">
           {text.title}
         </h2>
-
-        {stickers.length > 0 && (
-          <span className="text-[11px] font-medium tabular-nums text-stone-400">
-            {stickers.length}/{MAX_STICKERS}
-          </span>
-        )}
       </div>
 
       {maximumReached && (
@@ -147,10 +109,7 @@ export default function StickerControls({
                 alt=""
                 aria-hidden="true"
                 draggable={false}
-                className="pointer-events-none block h-full w-full select-none object-contain transition-transform duration-150"
-                style={{
-                  transform: `scale(${getStickerPreviewScale(asset.id)})`,
-                }}
+                className="pointer-events-none block h-full w-full select-none object-contain"
               />
 
               {addedCount > 0 && (

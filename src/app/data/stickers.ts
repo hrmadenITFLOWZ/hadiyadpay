@@ -232,126 +232,6 @@ export const stickerCategories: StickerCategoryDefinition[] = [
 
 export const stickerAssets: StickerAsset[] = [
   {
-    id: "gold-sparkle-01",
-
-    category: "wedding-henna",
-
-    src: "/stickers/wedding-henna/gold-sparkle-01.png",
-
-    label: {
-      so: "Iftiin dahab ah",
-
-      en: "Golden sparkle",
-
-      nl: "Gouden sparkle",
-    },
-
-    defaultWidth: 14,
-
-    defaultScale: 1,
-
-    defaultRotation: 0,
-
-    keywords: ["gold", "sparkle", "star", "wedding", "henna", "celebration"],
-  },
-
-  {
-    id: "henna-flower-01",
-
-    category: "wedding-henna",
-
-    src: "/stickers/wedding-henna/henna-flower-01.png",
-
-    label: {
-      so: "Ubax xinna",
-
-      en: "Henna flower",
-
-      nl: "Henna bloem",
-    },
-
-    defaultWidth: 22,
-
-    defaultScale: 1,
-
-    defaultRotation: -8,
-
-    keywords: ["henna", "flower", "floral", "wedding", "ornament"],
-  },
-
-  {
-    id: "gold-rings-01",
-
-    category: "wedding-henna",
-
-    src: "/stickers/wedding-henna/gold-rings-01.png",
-
-    label: {
-      so: "Faraanti dahab ah",
-
-      en: "Golden rings",
-
-      nl: "Gouden ringen",
-    },
-
-    defaultWidth: 20,
-
-    defaultScale: 1,
-
-    defaultRotation: 0,
-
-    keywords: ["rings", "gold", "marriage", "wedding", "love"],
-  },
-
-  {
-    id: "soft-heart-01",
-
-    category: "wedding-henna",
-
-    src: "/stickers/wedding-henna/soft-heart-01.png",
-
-    label: {
-      so: "Wadne",
-
-      en: "Soft heart",
-
-      nl: "Zacht hart",
-    },
-
-    defaultWidth: 16,
-
-    defaultScale: 1,
-
-    defaultRotation: 6,
-
-    keywords: ["heart", "love", "wedding", "romantic"],
-  },
-
-  {
-    id: "floral-sprig-01",
-
-    category: "wedding-henna",
-
-    src: "/stickers/wedding-henna/floral-sprig-01.png",
-
-    label: {
-      so: "Laanta ubaxa",
-
-      en: "Floral sprig",
-
-      nl: "Bloemtakje",
-    },
-
-    defaultWidth: 24,
-
-    defaultScale: 1,
-
-    defaultRotation: -12,
-
-    keywords: ["flower", "floral", "branch", "wedding", "henna", "botanical"],
-  },
-
-  {
     id: "myhadiyad-heart-burgundy",
     category: "love",
     src: "/stickers/pack-01/heart-burgundy.webp",
@@ -610,6 +490,96 @@ export const stickerAssets: StickerAsset[] = [
       "ballonnen",
       "buufin",
     ],
+  },
+
+  {
+    id: "myhadiyad-wedding-rings",
+    category: "wedding-henna",
+    src: "/stickers/pack-01/wedding-rings.webp",
+    label: {
+      so: "Faraanti aroos",
+      en: "Wedding rings",
+      nl: "Trouwringen",
+    },
+    defaultWidth: 24,
+    defaultScale: 1,
+    defaultRotation: 0,
+    keywords: ["wedding", "rings", "marriage", "gold", "trouwringen", "aroos"],
+  },
+
+  {
+    id: "myhadiyad-floral-sprig",
+    category: "flowers",
+    src: "/stickers/pack-01/floral-sprig-01.webp",
+    label: {
+      so: "Laanta ubaxa",
+      en: "Floral sprig",
+      nl: "Bloemtakje",
+    },
+    defaultWidth: 24,
+    defaultScale: 1,
+    defaultRotation: 0,
+    keywords: ["flower", "floral", "sprig", "branch", "bloem", "ubax"],
+  },
+
+  {
+    id: "myhadiyad-floral-wreath",
+    category: "flowers",
+    src: "/stickers/pack-01/floral-wreath.webp",
+    label: {
+      so: "Ubax wareegsan",
+      en: "Floral wreath",
+      nl: "Bloemenkrans",
+    },
+    defaultWidth: 24,
+    defaultScale: 1,
+    defaultRotation: 0,
+    keywords: ["flower", "floral", "wreath", "flowers", "bloemenkrans", "ubax"],
+  },
+
+  {
+    id: "myhadiyad-flower-bouquet",
+    category: "flowers",
+    src: "/stickers/pack-01/flower-bouquet.webp",
+    label: {
+      so: "Ubaxyo",
+      en: "Flower bouquet",
+      nl: "Boeket bloemen",
+    },
+    defaultWidth: 24,
+    defaultScale: 1,
+    defaultRotation: 0,
+    keywords: ["flowers", "bouquet", "floral", "boeket", "bloemen", "ubax"],
+  },
+
+  {
+    id: "myhadiyad-ramadan-lantern",
+    category: "eid",
+    src: "/stickers/pack-01/ramadan-lantern.webp",
+    label: {
+      so: "Faynuus Ramadan",
+      en: "Ramadan lantern",
+      nl: "Ramadan lantaarn",
+    },
+    defaultWidth: 24,
+    defaultScale: 1,
+    defaultRotation: 0,
+    keywords: ["ramadan", "lantern", "eid", "fanous", "lantaarn", "faynuus"],
+  },
+
+  {
+    id: "myhadiyad-tea-glass",
+    category: "eid",
+    src: "/stickers/pack-01/tea-glass.webp",
+    label: {
+      so: "Koob shaah",
+      en: "Tea glass",
+      nl: "Theeglas",
+    },
+    defaultWidth: 24,
+    defaultScale: 1,
+    defaultRotation: 0,
+    keywords: ["tea", "glass", "eid", "ramadan", "thee", "shaah"],
   },
 ];
 
