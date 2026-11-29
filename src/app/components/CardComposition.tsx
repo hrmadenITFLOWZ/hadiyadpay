@@ -32,6 +32,7 @@ interface CardCompositionProps {
   side: EditorSideState;
   interactive?: boolean;
   showEditGuides?: boolean;
+  showAddPlaceholders?: boolean;
   activeTextLayer?: EditorTextLayer;
   selectedLayer?: SelectedEditorLayer;
   selectedStickerId?: string | null;
@@ -133,6 +134,7 @@ export default function CardComposition({
   side,
   interactive = false,
   showEditGuides = false,
+  showAddPlaceholders = false,
   activeTextLayer = "message",
   selectedLayer = "text",
   selectedStickerId = null,
@@ -718,7 +720,7 @@ export default function CardComposition({
           }}
         />
 
-        {interactive && showEditGuides && (
+        {interactive && showEditGuides && showAddPlaceholders && (
           <span
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 border border-dashed border-white/90"
@@ -1013,7 +1015,7 @@ export default function CardComposition({
         </span>
       )}
 
-      {interactive && showEditGuides && (
+      {interactive && showEditGuides && showAddPlaceholders && (
         <>
           {!topStickerSlotOccupied && (
             <button

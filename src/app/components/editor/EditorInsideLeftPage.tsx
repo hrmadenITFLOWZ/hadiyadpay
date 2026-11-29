@@ -90,6 +90,7 @@ export default function EditorInsideLeftPage({
         side={inside}
         interactive={interactive}
         showEditGuides={showEditGuides}
+        showAddPlaceholders={true}
         activeTextLayer={activeTextLayer}
         selectedLayer={selectedLayer}
         selectedStickerId={selectedStickerId}
@@ -107,4 +108,3 @@ export default function EditorInsideLeftPage({
     </section>
   );
 }
-
