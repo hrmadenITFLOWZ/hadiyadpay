@@ -37,6 +37,8 @@ interface EditorInsideLeftPageProps {
 
   onRequestSticker?: (position: EditorPosition) => void;
 
+  onRemoveStickerSlot?: (slot: "top" | "bottom") => void;
+
   onPhotoSelect?: () => void;
 
   onPhotoPositionChange?: (
@@ -70,6 +72,7 @@ export default function EditorInsideLeftPage({
   onTextPositionChange,
   onRequestPhoto,
   onRequestSticker,
+  onRemoveStickerSlot,
   onPhotoSelect,
   onPhotoPositionChange,
   onPhotoRemove,
@@ -98,6 +101,7 @@ export default function EditorInsideLeftPage({
         onTextPositionChange={onTextPositionChange}
         onRequestPhoto={onRequestPhoto}
         onRequestSticker={onRequestSticker}
+        onRemoveStickerSlot={onRemoveStickerSlot}
         onPhotoSelect={onPhotoSelect}
         onPhotoPositionChange={onPhotoPositionChange}
         onPhotoRemove={onPhotoRemove}

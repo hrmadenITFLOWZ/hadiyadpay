@@ -1457,6 +1457,12 @@ export default function CardBuilder({
                     setSelectedLayer("sticker");
                     setSelectedStickerId(null);
                   }}
+                  onRemoveStickerSlot={(slot) => {
+                    commitAction({
+                      type: "HIDE_STICKER_SLOT",
+                      slot,
+                    });
+                  }}
                   onTextSelect={(layer) => {
                     setActiveTextLayer(layer);
                     setSelectedLayer("text");

@@ -49,6 +49,8 @@ interface CardCompositionProps {
 
   onRequestSticker?: (position: EditorPosition) => void;
 
+  onRemoveStickerSlot?: (slot: "top" | "bottom") => void;
+
   onPhotoSelect?: () => void;
 
   onPhotoPositionChange?: (
@@ -142,6 +144,7 @@ export default function CardComposition({
   onTextPositionChange,
   onRequestPhoto,
   onRequestSticker,
+  onRemoveStickerSlot,
   onPhotoSelect,
   onPhotoPositionChange,
   onPhotoRemove,
@@ -182,6 +185,11 @@ export default function CardComposition({
   const bottomStickerSlotOccupied = stickers.some(
     (sticker) => sticker.slot === "bottom",
   );
+
+  const hiddenStickerSlots = side.hiddenStickerSlots ?? {
+    top: false,
+    bottom: false,
+  };
 
   const handleTextPointerDown = (
     event: PointerEvent<HTMLButtonElement>,
@@ -1017,34 +1025,71 @@ export default function CardComposition({
 
       {interactive && showEditGuides && showAddPlaceholders && (
         <>
-          {!topStickerSlotOccupied && (
-            <button
-              type="button"
-              onClick={(event) => {
-                event.stopPropagation();
-                onRequestSticker?.({ x: 32, y: 25 });
-              }}
-              className="absolute left-[18%] top-[17%] z-30 flex w-[30%] -rotate-[12deg] flex-col items-center justify-center rounded-md border-2 border-dashed border-[#78a8e8] bg-[#fff7f4]/90 px-2 py-4 text-center text-[#173f35] shadow-sm transition hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#285347]"
-              aria-label={
-                language === "nl"
-                  ? "Sticker toevoegen"
-                  : language === "so"
-                    ? "Qurxin ku dar"
-                    : "Add sticker"
-              }
-            >
-              <span className="mb-1 flex h-7 w-7 items-center justify-center rounded-full border-2 border-[#285347] bg-white text-lg font-semibold leading-none">
-                +
-              </span>
+          {!topStickerSlotOccupied && !hiddenStickerSlots.top && (
+            <>
+              <button
+                type="button"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onRequestSticker?.({ x: 32, y: 25 });
+                }}
+                className="absolute left-[18%] top-[17%] z-30 flex w-[30%] -rotate-[12deg] flex-col items-center justify-center rounded-md border-2 border-dashed border-[#78a8e8] bg-[#fff7f4]/90 px-2 py-4 text-center text-[#173f35] shadow-sm transition hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#285347]"
+                aria-label={
+                  language === "nl"
+                    ? "Sticker toevoegen"
+                    : language === "so"
+                      ? "Qurxin ku dar"
+                      : "Add sticker"
+                }
+              >
+                <span className="mb-1 flex h-7 w-7 items-center justify-center rounded-full border-2 border-[#285347] bg-white text-lg font-semibold leading-none">
+                  +
+                </span>
 
-              <span className="text-[clamp(11px,3cqw,17px)] font-medium leading-tight">
-                {language === "nl"
-                  ? "Sticker toevoegen"
-                  : language === "so"
-                    ? "Qurxin ku dar"
-                    : "Add sticker"}
-              </span>
-            </button>
+                <span className="text-[clamp(11px,3cqw,17px)] font-medium leading-tight">
+                  {language === "nl"
+                    ? "Sticker toevoegen"
+                    : language === "so"
+                      ? "Qurxin ku dar"
+                      : "Add sticker"}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={(event) => {
+                  event.preventDefault();
+                  event.stopPropagation();
+
+                  onRemoveStickerSlot?.("top");
+                }}
+                aria-label={
+                  language === "nl"
+                    ? "Bovenste stickerplek verwijderen"
+                    : language === "so"
+                      ? "Ka saar meesha kore ee qurxinta"
+                      : "Remove top sticker slot"
+                }
+                className="absolute left-[43%] top-[13%] z-40 flex h-8 w-8 items-center justify-center rounded-full border border-[#ded5c8] bg-white text-[#173f35] shadow-md transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#285347]"
+              >
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  className="h-4 w-4"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M4 7h16" />
+                  <path d="M9 7V4h6v3" />
+                  <path d="M7 7l1 13h8l1-13" />
+                  <path d="M10 11v5" />
+                  <path d="M14 11v5" />
+                </svg>
+              </button>
+            </>
           )}
 
           {!side.photo && (
@@ -1077,34 +1122,71 @@ export default function CardComposition({
             </button>
           )}
 
-          {!bottomStickerSlotOccupied && (
-            <button
-              type="button"
-              onClick={(event) => {
-                event.stopPropagation();
-                onRequestSticker?.({ x: 72, y: 78 });
-              }}
-              className="absolute bottom-[13%] right-[15%] z-30 flex w-[30%] rotate-[13deg] flex-col items-center justify-center rounded-md border-2 border-dashed border-[#78a8e8] bg-[#fff7f4]/90 px-2 py-4 text-center text-[#173f35] shadow-sm transition hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#285347]"
-              aria-label={
-                language === "nl"
-                  ? "Sticker toevoegen"
-                  : language === "so"
-                    ? "Qurxin ku dar"
-                    : "Add sticker"
-              }
-            >
-              <span className="mb-1 flex h-7 w-7 items-center justify-center rounded-full border-2 border-[#285347] bg-white text-lg font-semibold leading-none">
-                +
-              </span>
+          {!bottomStickerSlotOccupied && !hiddenStickerSlots.bottom && (
+            <>
+              <button
+                type="button"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onRequestSticker?.({ x: 72, y: 78 });
+                }}
+                className="absolute bottom-[13%] right-[15%] z-30 flex w-[30%] rotate-[13deg] flex-col items-center justify-center rounded-md border-2 border-dashed border-[#78a8e8] bg-[#fff7f4]/90 px-2 py-4 text-center text-[#173f35] shadow-sm transition hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#285347]"
+                aria-label={
+                  language === "nl"
+                    ? "Sticker toevoegen"
+                    : language === "so"
+                      ? "Qurxin ku dar"
+                      : "Add sticker"
+                }
+              >
+                <span className="mb-1 flex h-7 w-7 items-center justify-center rounded-full border-2 border-[#285347] bg-white text-lg font-semibold leading-none">
+                  +
+                </span>
 
-              <span className="text-[clamp(11px,3cqw,17px)] font-medium leading-tight">
-                {language === "nl"
-                  ? "Sticker toevoegen"
-                  : language === "so"
-                    ? "Qurxin ku dar"
-                    : "Add sticker"}
-              </span>
-            </button>
+                <span className="text-[clamp(11px,3cqw,17px)] font-medium leading-tight">
+                  {language === "nl"
+                    ? "Sticker toevoegen"
+                    : language === "so"
+                      ? "Qurxin ku dar"
+                      : "Add sticker"}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={(event) => {
+                  event.preventDefault();
+                  event.stopPropagation();
+
+                  onRemoveStickerSlot?.("bottom");
+                }}
+                aria-label={
+                  language === "nl"
+                    ? "Onderste stickerplek verwijderen"
+                    : language === "so"
+                      ? "Ka saar meesha hoose ee qurxinta"
+                      : "Remove bottom sticker slot"
+                }
+                className="absolute bottom-[29%] right-[11%] z-40 flex h-8 w-8 items-center justify-center rounded-full border border-[#ded5c8] bg-white text-[#173f35] shadow-md transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#285347]"
+              >
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  className="h-4 w-4"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M4 7h16" />
+                  <path d="M9 7V4h6v3" />
+                  <path d="M7 7l1 13h8l1-13" />
+                  <path d="M10 11v5" />
+                  <path d="M14 11v5" />
+                </svg>
+              </button>
+            </>
           )}
         </>
       )}

@@ -157,6 +157,15 @@ export interface EditorSideState {
   photo: EditorPhotoLayer | null;
 
   stickers: EditorSticker[];
+
+  /*
+   * Lege sticker-placeholders die de gebruiker
+   * bewust van Inside left heeft verwijderd.
+   */
+  hiddenStickerSlots?: {
+    top: boolean;
+    bottom: boolean;
+  };
 }
 
 export interface EditorDraft {
@@ -222,6 +231,11 @@ export type EditorAction =
       type: "SET_INSIDE_PAGE";
 
       page: EditorInsidePage;
+    }
+  | {
+      type: "HIDE_STICKER_SLOT";
+
+      slot: "top" | "bottom";
     }
   | {
       type: "SET_FIELD";
@@ -585,6 +599,11 @@ const createSideState = (
     photo: null,
 
     stickers: [],
+
+    hiddenStickerSlots: {
+      top: false,
+      bottom: false,
+    },
   };
 };
 
@@ -945,6 +964,12 @@ function normalizeSideState(
      * automatisch een lege array terug.
      */
     stickers: normalizeStickers(candidate.stickers),
+
+    hiddenStickerSlots: {
+      top: candidate.hiddenStickerSlots?.top === true,
+
+      bottom: candidate.hiddenStickerSlots?.bottom === true,
+    },
   };
 }
 
@@ -1177,6 +1202,25 @@ export function editorReducer(
           insidePage: action.page,
         },
       };
+    }
+
+    case "HIDE_STICKER_SLOT": {
+      const currentState = getSideState(state.draft, state.draft.side);
+
+      const currentHiddenSlots = currentState.hiddenStickerSlots ?? {
+        top: false,
+        bottom: false,
+      };
+
+      const nextDraft = setSideState(state.draft, state.draft.side, {
+        hiddenStickerSlots: {
+          ...currentHiddenSlots,
+
+          [action.slot]: true,
+        },
+      });
+
+      return pushHistory(state, nextDraft);
     }
 
     case "SET_FIELD": {
