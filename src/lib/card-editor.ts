@@ -123,6 +123,14 @@ export interface EditorSticker {
    * Toegankelijke naam van de asset.
    */
   label?: string;
+
+  /*
+   * Als de sticker via een placeholder op Inside left
+   * is toegevoegd, bewaren we welk slot is gebruikt.
+   *
+   * Dit blijft behouden wanneer de sticker wordt versleept.
+   */
+  slot?: "top" | "bottom";
 }
 
 export type EditorStickerChanges = Partial<
@@ -491,6 +499,11 @@ function normalizeSticker(
     label:
       typeof candidate.label === "string"
         ? candidate.label.slice(0, 120)
+        : undefined,
+
+    slot:
+      candidate.slot === "top" || candidate.slot === "bottom"
+        ? candidate.slot
         : undefined,
   };
 }
@@ -1886,4 +1899,3 @@ export function createStickerInstance(
     label: asset.label,
   };
 }
-

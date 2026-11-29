@@ -239,6 +239,8 @@ export default function CardBuilder({
 
   const pendingStickerPositionRef = useRef<EditorPosition | null>(null);
 
+  const pendingStickerSlotRef = useRef<"top" | "bottom" | null>(null);
+
   const checkoutSubmittingRef = useRef(false);
 
   const isMountedRef = useRef(false);
@@ -721,12 +723,19 @@ export default function CardBuilder({
       pendingStickerPositionRef.current ?? undefined,
     );
 
+    const pendingSlot = pendingStickerSlotRef.current;
+
     pendingStickerPositionRef.current = null;
+    pendingStickerSlotRef.current = null;
 
     commitAction({
       type: "ADD_STICKER",
 
-      sticker,
+      sticker: {
+        ...sticker,
+
+        slot: pendingSlot ?? undefined,
+      },
     });
 
     setActiveTool("stickers");
@@ -1441,6 +1450,9 @@ export default function CardBuilder({
                   onRequestSticker={(position) => {
                     pendingStickerPositionRef.current = position;
 
+                    pendingStickerSlotRef.current =
+                      position.y < 50 ? "top" : "bottom";
+
                     setActiveTool("stickers");
                     setSelectedLayer("sticker");
                     setSelectedStickerId(null);
@@ -1527,6 +1539,9 @@ export default function CardBuilder({
                   }}
                   onRequestSticker={(position) => {
                     pendingStickerPositionRef.current = position;
+
+                    pendingStickerSlotRef.current =
+                      position.y < 50 ? "top" : "bottom";
 
                     setActiveTool("stickers");
                     setSelectedLayer("sticker");

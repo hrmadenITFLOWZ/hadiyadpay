@@ -176,11 +176,11 @@ export default function CardComposition({
   );
 
   const topStickerSlotOccupied = stickers.some(
-    (sticker) => Math.abs(sticker.x - 32) < 12 && Math.abs(sticker.y - 25) < 12,
+    (sticker) => sticker.slot === "top",
   );
 
   const bottomStickerSlotOccupied = stickers.some(
-    (sticker) => Math.abs(sticker.x - 72) < 12 && Math.abs(sticker.y - 78) < 12,
+    (sticker) => sticker.slot === "bottom",
   );
 
   const handleTextPointerDown = (
