@@ -4,12 +4,13 @@ import { useRef, type PointerEvent } from "react";
 
 import type { CardLanguage, CardOption } from "../../lib/card-types";
 
-import type {
-  EditorPosition,
-  EditorSideState,
-  EditorSticker,
-  EditorStickerChanges,
-  EditorTextLayer,
+import {
+  PHOTO_FRAME_SIZES,
+  type EditorPosition,
+  type EditorSideState,
+  type EditorSticker,
+  type EditorStickerChanges,
+  type EditorTextLayer,
 } from "../../lib/card-editor";
 
 import {
@@ -43,7 +44,18 @@ interface CardCompositionProps {
     recordHistory: boolean,
   ) => void;
 
+  onRequestPhoto?: () => void;
+
+  onRequestSticker?: (position: EditorPosition) => void;
+
   onPhotoSelect?: () => void;
+
+  onPhotoPositionChange?: (
+    position: EditorPosition,
+    recordHistory: boolean,
+  ) => void;
+
+  onPhotoRemove?: () => void;
 
   onStickerSelect?: (stickerId: string) => void;
 
@@ -68,6 +80,21 @@ interface TextDragState {
 
   currentX: number;
   currentY: number;
+
+  moved: boolean;
+}
+
+interface PhotoDragState {
+  pointerId: number;
+
+  startClientX: number;
+  startClientY: number;
+
+  startPhotoX: number;
+  startPhotoY: number;
+
+  currentPhotoX: number;
+  currentPhotoY: number;
 
   moved: boolean;
 }
@@ -111,11 +138,18 @@ export default function CardComposition({
   selectedStickerId = null,
   onTextSelect,
   onTextPositionChange,
+  onRequestPhoto,
+  onRequestSticker,
+  onPhotoSelect,
+  onPhotoPositionChange,
+  onPhotoRemove,
   onStickerSelect,
   onStickerChange,
   onStickerRemove,
 }: CardCompositionProps) {
   const textDragRef = useRef<TextDragState | null>(null);
+
+  const photoDragRef = useRef<PhotoDragState | null>(null);
 
   const stickerDragRef = useRef<StickerDragState | null>(null);
 
@@ -137,6 +171,14 @@ export default function CardComposition({
 
   const orderedStickers = [...stickers].sort(
     (first, second) => first.zIndex - second.zIndex,
+  );
+
+  const topStickerSlotOccupied = stickers.some(
+    (sticker) => Math.abs(sticker.x - 32) < 12 && Math.abs(sticker.y - 25) < 12,
+  );
+
+  const bottomStickerSlotOccupied = stickers.some(
+    (sticker) => Math.abs(sticker.x - 72) < 12 && Math.abs(sticker.y - 78) < 12,
   );
 
   const handleTextPointerDown = (
@@ -251,6 +293,119 @@ export default function CardComposition({
     }
 
     textDragRef.current = null;
+  };
+
+  const handlePhotoPointerDown = (event: PointerEvent<HTMLButtonElement>) => {
+    if (
+      !interactive ||
+      !showEditGuides ||
+      !side.photo ||
+      side.photo.requiresReselection ||
+      !onPhotoPositionChange
+    ) {
+      return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+
+    onPhotoSelect?.();
+
+    event.currentTarget.setPointerCapture(event.pointerId);
+
+    photoDragRef.current = {
+      pointerId: event.pointerId,
+
+      startClientX: event.clientX,
+      startClientY: event.clientY,
+
+      startPhotoX: side.photo.x,
+      startPhotoY: side.photo.y,
+
+      currentPhotoX: side.photo.x,
+      currentPhotoY: side.photo.y,
+
+      moved: false,
+    };
+  };
+
+  const handlePhotoPointerMove = (event: PointerEvent<HTMLButtonElement>) => {
+    const drag = photoDragRef.current;
+
+    if (!drag || drag.pointerId !== event.pointerId || !onPhotoPositionChange) {
+      return;
+    }
+
+    const canvas = event.currentTarget.closest(
+      "[data-card-composition-canvas]",
+    );
+
+    if (!(canvas instanceof HTMLElement)) {
+      return;
+    }
+
+    const bounds = canvas.getBoundingClientRect();
+
+    if (bounds.width <= 0 || bounds.height <= 0) {
+      return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+
+    /*
+     * object-position beweegt tegengesteld aan de sleepbeweging,
+     * zodat de gebruiker de zichtbare foto onder het kader verschuift.
+     */
+    const deltaX = ((event.clientX - drag.startClientX) / bounds.width) * 100;
+
+    const deltaY = ((event.clientY - drag.startClientY) / bounds.height) * 100;
+
+    const nextX = clampPosition(drag.startPhotoX - deltaX, 0, 100);
+
+    const nextY = clampPosition(drag.startPhotoY - deltaY, 0, 100);
+
+    drag.currentPhotoX = nextX;
+    drag.currentPhotoY = nextY;
+
+    if (
+      Math.abs(event.clientX - drag.startClientX) > 2 ||
+      Math.abs(event.clientY - drag.startClientY) > 2
+    ) {
+      drag.moved = true;
+    }
+
+    onPhotoPositionChange(
+      {
+        x: nextX,
+        y: nextY,
+      },
+      false,
+    );
+  };
+
+  const finishPhotoDrag = (event: PointerEvent<HTMLButtonElement>) => {
+    const drag = photoDragRef.current;
+
+    if (!drag || drag.pointerId !== event.pointerId) {
+      return;
+    }
+
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+
+    if (drag.moved && onPhotoPositionChange) {
+      onPhotoPositionChange(
+        {
+          x: drag.currentPhotoX,
+          y: drag.currentPhotoY,
+        },
+        true,
+      );
+    }
+
+    photoDragRef.current = null;
   };
 
   const handleStickerPointerDown = (
@@ -491,7 +646,136 @@ export default function CardComposition({
         className={classes}
         style={textStyle}
       >
-        {value || (showEditGuides ? layerLabel : "")}
+        {value}
+      </button>
+    );
+  };
+
+  const renderPhoto = () => {
+    const photo = side.photo;
+
+    if (!photo?.src || photo.requiresReselection) {
+      return null;
+    }
+
+    const framePercent =
+      PHOTO_FRAME_SIZES[photo.frameSize] ?? PHOTO_FRAME_SIZES.large;
+
+    const frameInsetPercent = (100 - framePercent) / 2;
+
+    const isSelected =
+      interactive && showEditGuides && selectedLayer === "photo";
+
+    return (
+      <button
+        type="button"
+        data-editor-layer="photo"
+        aria-label={
+          language === "nl"
+            ? "Foto verplaatsen"
+            : language === "so"
+              ? "Sawirka dhaqaaji"
+              : "Move photo"
+        }
+        aria-pressed={isSelected}
+        tabIndex={interactive && showEditGuides ? 0 : -1}
+        disabled={!interactive}
+        onFocus={onPhotoSelect}
+        onClick={(event) => {
+          event.stopPropagation();
+          onPhotoSelect?.();
+        }}
+        onPointerDown={handlePhotoPointerDown}
+        onPointerMove={handlePhotoPointerMove}
+        onPointerUp={finishPhotoDrag}
+        onPointerCancel={finishPhotoDrag}
+        className={`absolute z-10 overflow-hidden border-0 bg-[#eee5d8] p-0 ${
+          interactive && showEditGuides
+            ? "touch-none cursor-grab active:cursor-grabbing"
+            : "cursor-default"
+        } ${
+          isSelected ? "ring-2 ring-inset ring-[#285347]" : ""
+        } focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#285347]`}
+        style={{
+          inset: `${frameInsetPercent}%`,
+        }}
+      >
+        <img
+          src={photo.src}
+          alt=""
+          aria-hidden="true"
+          draggable={false}
+          className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover"
+          style={{
+            objectPosition: `${photo.x}% ${photo.y}%`,
+
+            transform: `scale(${Math.max(
+              1,
+              photo.scale,
+            )}) rotate(${photo.rotation}deg)`,
+
+            transformOrigin: `${photo.x}% ${photo.y}%`,
+          }}
+        />
+
+        {interactive && showEditGuides && (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 border border-dashed border-white/90"
+          />
+        )}
+
+        {isSelected && onPhotoRemove && (
+          <span className="absolute right-3 top-3 z-30">
+            <span
+              role="button"
+              aria-label={
+                language === "nl"
+                  ? "Foto verwijderen"
+                  : language === "so"
+                    ? "Sawirka ka saar"
+                    : "Remove photo"
+              }
+              tabIndex={0}
+              onPointerDown={(event) => {
+                event.preventDefault();
+                event.stopPropagation();
+              }}
+              onClick={(event) => {
+                event.preventDefault();
+                event.stopPropagation();
+
+                onPhotoRemove();
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  event.stopPropagation();
+
+                  onPhotoRemove();
+                }
+              }}
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-[#ded5c8] bg-white text-[#173f35] shadow-md transition hover:border-[#c99a5b] hover:bg-[#fffaf3] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#285347]"
+            >
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                className="h-4 w-4"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M4 7h16" />
+                <path d="M9 7V4h6v3" />
+                <path d="M7 7l1 13h8l1-13" />
+                <path d="M10 11v5" />
+                <path d="M14 11v5" />
+              </svg>
+            </span>
+          </span>
+        )}
       </button>
     );
   };
@@ -728,6 +1012,102 @@ export default function CardComposition({
           MY HADIYAD
         </span>
       )}
+
+      {interactive && showEditGuides && (
+        <>
+          {!topStickerSlotOccupied && (
+            <button
+              type="button"
+              onClick={(event) => {
+                event.stopPropagation();
+                onRequestSticker?.({ x: 32, y: 25 });
+              }}
+              className="absolute left-[18%] top-[17%] z-30 flex w-[30%] -rotate-[12deg] flex-col items-center justify-center rounded-md border-2 border-dashed border-[#78a8e8] bg-[#fff7f4]/90 px-2 py-4 text-center text-[#173f35] shadow-sm transition hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#285347]"
+              aria-label={
+                language === "nl"
+                  ? "Sticker toevoegen"
+                  : language === "so"
+                    ? "Qurxin ku dar"
+                    : "Add sticker"
+              }
+            >
+              <span className="mb-1 flex h-7 w-7 items-center justify-center rounded-full border-2 border-[#285347] bg-white text-lg font-semibold leading-none">
+                +
+              </span>
+
+              <span className="text-[clamp(11px,3cqw,17px)] font-medium leading-tight">
+                {language === "nl"
+                  ? "Sticker toevoegen"
+                  : language === "so"
+                    ? "Qurxin ku dar"
+                    : "Add sticker"}
+              </span>
+            </button>
+          )}
+
+          {!side.photo && (
+            <button
+              type="button"
+              onClick={(event) => {
+                event.stopPropagation();
+                onRequestPhoto?.();
+              }}
+              className="absolute left-[31%] top-[38%] z-30 flex h-[31%] w-[38%] flex-col items-center justify-center rounded-md border-2 border-dashed border-[#78a8e8] bg-[#f7faf8]/90 px-3 text-center text-[#173f35] shadow-sm transition hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#285347]"
+              aria-label={
+                language === "nl"
+                  ? "Foto toevoegen"
+                  : language === "so"
+                    ? "Sawir ku dar"
+                    : "Add photo"
+              }
+            >
+              <span className="mb-2 flex h-8 w-8 items-center justify-center rounded-full border-2 border-[#285347] bg-white text-xl font-semibold leading-none">
+                +
+              </span>
+
+              <span className="text-[clamp(12px,3.2cqw,18px)] font-medium leading-tight">
+                {language === "nl"
+                  ? "Foto toevoegen"
+                  : language === "so"
+                    ? "Sawir ku dar"
+                    : "Add photo"}
+              </span>
+            </button>
+          )}
+
+          {!bottomStickerSlotOccupied && (
+            <button
+              type="button"
+              onClick={(event) => {
+                event.stopPropagation();
+                onRequestSticker?.({ x: 72, y: 78 });
+              }}
+              className="absolute bottom-[13%] right-[15%] z-30 flex w-[30%] rotate-[13deg] flex-col items-center justify-center rounded-md border-2 border-dashed border-[#78a8e8] bg-[#fff7f4]/90 px-2 py-4 text-center text-[#173f35] shadow-sm transition hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#285347]"
+              aria-label={
+                language === "nl"
+                  ? "Sticker toevoegen"
+                  : language === "so"
+                    ? "Qurxin ku dar"
+                    : "Add sticker"
+              }
+            >
+              <span className="mb-1 flex h-7 w-7 items-center justify-center rounded-full border-2 border-[#285347] bg-white text-lg font-semibold leading-none">
+                +
+              </span>
+
+              <span className="text-[clamp(11px,3cqw,17px)] font-medium leading-tight">
+                {language === "nl"
+                  ? "Sticker toevoegen"
+                  : language === "so"
+                    ? "Qurxin ku dar"
+                    : "Add sticker"}
+              </span>
+            </button>
+          )}
+        </>
+      )}
+
+      {renderPhoto()}
 
       {orderedStickers.map(renderSticker)}
 

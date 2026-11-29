@@ -1,0 +1,162 @@
+﻿[
+    {
+        "id":  "myhadiyad-heart-burgundy",
+        "category":  "love",
+        "src":  "/stickers/pack-01/heart-burgundy.webp",
+        "label":  {
+                      "nl":  "Heart Burgundy",
+                      "en":  "Heart Burgundy",
+                      "so":  "Heart Burgundy"
+                  }
+    },
+    {
+        "id":  "myhadiyad-hearts-dusty-pink",
+        "category":  "love",
+        "src":  "/stickers/pack-01/hearts-dusty-pink.webp",
+        "label":  {
+                      "nl":  "Hearts Dusty Pink",
+                      "en":  "Hearts Dusty Pink",
+                      "so":  "Hearts Dusty Pink"
+                  }
+    },
+    {
+        "id":  "myhadiyad-star-antique-gold",
+        "category":  "celebration",
+        "src":  "/stickers/pack-01/star-antique-gold.webp",
+        "label":  {
+                      "nl":  "Star Antique Gold",
+                      "en":  "Star Antique Gold",
+                      "so":  "Star Antique Gold"
+                  }
+    },
+    {
+        "id":  "myhadiyad-sparkles-gold",
+        "category":  "celebration",
+        "src":  "/stickers/pack-01/sparkles-gold.webp",
+        "label":  {
+                      "nl":  "Sparkles Gold",
+                      "en":  "Sparkles Gold",
+                      "so":  "Sparkles Gold"
+                  }
+    },
+    {
+        "id":  "myhadiyad-bow-dusty-rose",
+        "category":  "celebration",
+        "src":  "/stickers/pack-01/bow-dusty-rose.webp",
+        "label":  {
+                      "nl":  "Bow Dusty Rose",
+                      "en":  "Bow Dusty Rose",
+                      "so":  "Bow Dusty Rose"
+                  }
+    },
+    {
+        "id":  "myhadiyad-gift-burgundy-gold",
+        "category":  "celebration",
+        "src":  "/stickers/pack-01/gift-burgundy-gold.webp",
+        "label":  {
+                      "nl":  "Gift Burgundy Gold",
+                      "en":  "Gift Burgundy Gold",
+                      "so":  "Gift Burgundy Gold"
+                  }
+    },
+    {
+        "id":  "myhadiyad-flower-burgundy-sprig",
+        "category":  "flowers",
+        "src":  "/stickers/pack-01/flower-burgundy-sprig.webp",
+        "label":  {
+                      "nl":  "Flower Burgundy Sprig",
+                      "en":  "Flower Burgundy Sprig",
+                      "so":  "Flower Burgundy Sprig"
+                  }
+    },
+    {
+        "id":  "myhadiyad-jasmine-cream",
+        "category":  "flowers",
+        "src":  "/stickers/pack-01/jasmine-cream.webp",
+        "label":  {
+                      "nl":  "Jasmine Cream",
+                      "en":  "Jasmine Cream",
+                      "so":  "Jasmine Cream"
+                  }
+    },
+    {
+        "id":  "myhadiyad-olive-branch",
+        "category":  "flowers",
+        "src":  "/stickers/pack-01/olive-branch.webp",
+        "label":  {
+                      "nl":  "Olive Branch",
+                      "en":  "Olive Branch",
+                      "so":  "Olive Branch"
+                  }
+    },
+    {
+        "id":  "myhadiyad-heritage-vase-flowers",
+        "category":  "heritage",
+        "src":  "/stickers/pack-01/heritage-vase-flowers.webp",
+        "label":  {
+                      "nl":  "Heritage Vase Flowers",
+                      "en":  "Heritage Vase Flowers",
+                      "so":  "Heritage Vase Flowers"
+                  }
+    },
+    {
+        "id":  "myhadiyad-floral-corner",
+        "category":  "flowers",
+        "src":  "/stickers/pack-01/floral-corner.webp",
+        "label":  {
+                      "nl":  "Floral Corner",
+                      "en":  "Floral Corner",
+                      "so":  "Floral Corner"
+                  }
+    },
+    {
+        "id":  "myhadiyad-dates-bowl",
+        "category":  "eid",
+        "src":  "/stickers/pack-01/dates-bowl.webp",
+        "label":  {
+                      "nl":  "Dates Bowl",
+                      "en":  "Dates Bowl",
+                      "so":  "Dates Bowl"
+                  }
+    },
+    {
+        "id":  "myhadiyad-birthday-cake",
+        "category":  "birthday",
+        "src":  "/stickers/pack-01/birthday-cake.webp",
+        "label":  {
+                      "nl":  "Birthday Cake",
+                      "en":  "Birthday Cake",
+                      "so":  "Birthday Cake"
+                  }
+    },
+    {
+        "id":  "myhadiyad-balloons-pastel",
+        "category":  "birthday",
+        "src":  "/stickers/pack-01/balloons-pastel.webp",
+        "label":  {
+                      "nl":  "Balloons Pastel",
+                      "en":  "Balloons Pastel",
+                      "so":  "Balloons Pastel"
+                  }
+    },
+    {
+        "id":  "myhadiyad-confetti-celebration",
+        "category":  "celebration",
+        "src":  "/stickers/pack-01/confetti-celebration.webp",
+        "label":  {
+                      "nl":  "Confetti Celebration",
+                      "en":  "Confetti Celebration",
+                      "so":  "Confetti Celebration"
+                  }
+    },
+    {
+        "id":  "myhadiyad-doves-olive",
+        "category":  "wedding-henna",
+        "src":  "/stickers/pack-01/doves-olive.webp",
+        "label":  {
+                      "nl":  "Doves Olive",
+                      "en":  "Doves Olive",
+                      "so":  "Doves Olive"
+                  }
+    }
+]

@@ -1,4 +1,4 @@
-import {
+﻿import {
   createEditorRuntimeState,
   editorColorOptions,
   MAX_STICKERS_PER_SIDE,
@@ -17,56 +17,32 @@ import {
   type EditorTextFontFamily,
   type EditorTextLayer,
   type EditorTextStyle,
-} from './card-editor';
+} from "./card-editor";
 
-import type {
-  CardLanguage,
-  CardOption,
-} from './card-types';
+import type { CardLanguage, CardOption } from "./card-types";
 
-type SerializableEditorPhoto =
-  Omit<
-    EditorPhotoLayer,
-    | 'src'
-    | 'requiresReselection'
-  >;
+type SerializableEditorPhoto = Omit<
+  EditorPhotoLayer,
+  "src" | "requiresReselection"
+>;
 
-type SerializableEditorSide =
-  Omit<
-    EditorSideState,
-    'photo'
-  > & {
-    photo:
-      SerializableEditorPhoto | null;
-  };
+type SerializableEditorSide = Omit<EditorSideState, "photo"> & {
+  photo: SerializableEditorPhoto | null;
+};
 
-export interface SerializableOrderDraft
-  extends Omit<
-    EditorDraft,
-    'front' | 'inside'
-  > {
-  front:
-    SerializableEditorSide;
+export interface SerializableOrderDraft extends Omit<
+  EditorDraft,
+  "front" | "insideLeft" | "inside"
+> {
+  front: SerializableEditorSide;
 
-  inside:
-    SerializableEditorSide;
+  insideLeft: SerializableEditorSide;
+
+  inside: SerializableEditorSide;
 }
 
-function isRecord(
-  value: unknown,
-): value is Record<
-  string,
-  unknown
-> {
-  return (
-    typeof value ===
-      'object' &&
-    value !==
-      null &&
-    !Array.isArray(
-      value,
-    )
-  );
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function boundedNumber(
@@ -75,21 +51,10 @@ function boundedNumber(
   max: number,
   fallback: number,
 ): number {
-  const parsed =
-    Number(
-      value,
-    );
+  const parsed = Number(value);
 
-  return Number.isFinite(
-    parsed,
-  )
-    ? Math.min(
-        Math.max(
-          parsed,
-          min,
-        ),
-        max,
-      )
+  return Number.isFinite(parsed)
+    ? Math.min(Math.max(parsed, min), max)
     : fallback;
 }
 
@@ -99,57 +64,34 @@ function boundedInteger(
   max: number,
   fallback: number,
 ): number {
-  return Math.round(
-    boundedNumber(
-      value,
-      min,
-      max,
-      fallback,
-    ),
-  );
+  return Math.round(boundedNumber(value, min, max, fallback));
 }
 
-function parsePhotoFrameSize(
-  value: unknown,
-): EditorPhotoFrameSize {
-  if (
-    value ===
-      'small' ||
-    value ===
-      'medium'
-  ) {
+function parsePhotoFrameSize(value: unknown): EditorPhotoFrameSize {
+  if (value === "small" || value === "medium") {
     return value;
   }
 
-  return 'large';
+  return "large";
 }
 
-function createFallbackPhotoLayer():
-  EditorPhotoLayer {
+function createFallbackPhotoLayer(): EditorPhotoLayer {
   return {
-    width:
-      1200,
+    width: 1200,
 
-    height:
-      1200,
+    height: 1200,
 
-    scale:
-      1,
+    scale: 1,
 
-    x:
-      50,
+    x: 50,
 
-    y:
-      50,
+    y: 50,
 
-    rotation:
-      0,
+    rotation: 0,
 
-    frameSize:
-      'large',
+    frameSize: "large",
 
-    requiresReselection:
-      false,
+    requiresReselection: false,
   };
 }
 
@@ -157,62 +99,34 @@ function parseStyle(
   value: unknown,
   fallback: EditorTextStyle,
 ): EditorTextStyle {
-  if (
-    !isRecord(
-      value,
-    )
-  ) {
+  if (!isRecord(value)) {
     return fallback;
   }
 
-  const family:
-    EditorTextFontFamily =
-    value.family ===
-      'serif' ||
-    value.family ===
-      'mono'
-      ? value.family
-      : 'sans';
+  const family: EditorTextFontFamily =
+    value.family === "serif" || value.family === "mono" ? value.family : "sans";
 
   return {
     color:
-      typeof value.color ===
-        'string' &&
-      editorColorOptions.includes(
-        value.color,
-      )
+      typeof value.color === "string" &&
+      editorColorOptions.includes(value.color)
         ? value.color
         : fallback.color,
 
     align:
-      value.align ===
-        'left' ||
-      value.align ===
-        'right'
+      value.align === "left" || value.align === "right"
         ? value.align
-        : 'center',
+        : "center",
 
-    size:
-      boundedNumber(
-        value.size,
-        18,
-        52,
-        fallback.size,
-      ),
+    size: boundedNumber(value.size, 18, 52, fallback.size),
 
     family,
 
-    bold:
-      value.bold ===
-      true,
+    bold: value.bold === true,
 
-    italic:
-      value.italic ===
-      true,
+    italic: value.italic === true,
 
-    underline:
-      value.underline ===
-      true,
+    underline: value.underline === true,
   };
 }
 
@@ -220,109 +134,59 @@ function parsePosition(
   value: unknown,
   fallback: EditorPosition,
 ): EditorPosition {
-  if (
-    !isRecord(
-      value,
-    )
-  ) {
+  if (!isRecord(value)) {
     return fallback;
   }
 
   return {
-    x:
-      boundedNumber(
-        value.x,
-        0,
-        100,
-        fallback.x,
-      ),
+    x: boundedNumber(value.x, 0, 100, fallback.x),
 
-    y:
-      boundedNumber(
-        value.y,
-        0,
-        100,
-        fallback.y,
-      ),
+    y: boundedNumber(value.y, 0, 100, fallback.y),
   };
 }
 
-function isValidStickerPath(
-  value: string,
-): boolean {
-  if (
-    !value.startsWith(
-      '/stickers/',
-    )
-  ) {
+function isValidStickerPath(value: string): boolean {
+  if (!value.startsWith("/stickers/")) {
     return false;
   }
 
   if (
-    value.includes(
-      '..',
-    ) ||
-    value.includes(
-      '\\',
-    ) ||
-    value.includes(
-      '?',
-    ) ||
-    value.includes(
-      '#',
-    )
+    value.includes("..") ||
+    value.includes("\\") ||
+    value.includes("?") ||
+    value.includes("#")
   ) {
     return false;
   }
 
-  return /^\/stickers\/[a-zA-Z0-9/_-]+\.(png|webp|svg)$/i.test(
-    value,
-  );
+  return /^\/stickers\/[a-zA-Z0-9/_-]+\.(png|webp|svg)$/i.test(value);
 }
 
 function parseSticker(
   value: unknown,
   fallbackZIndex: number,
 ): EditorSticker | null {
-  if (
-    !isRecord(
-      value,
-    )
-  ) {
+  if (!isRecord(value)) {
     return null;
   }
 
-  const id =
-    value.id;
+  const id = value.id;
 
-  const assetId =
-    value.assetId;
+  const assetId = value.assetId;
 
-  const src =
-    value.src;
+  const src = value.src;
 
   if (
-    typeof id !==
-      'string' ||
-    id.length ===
-      0 ||
-    id.length >
-      120 ||
-    typeof assetId !==
-      'string' ||
-    assetId.length ===
-      0 ||
-    assetId.length >
-      120 ||
-    typeof src !==
-      'string' ||
-    src.length ===
-      0 ||
-    src.length >
-      500 ||
-    !isValidStickerPath(
-      src,
-    )
+    typeof id !== "string" ||
+    id.length === 0 ||
+    id.length > 120 ||
+    typeof assetId !== "string" ||
+    assetId.length === 0 ||
+    assetId.length > 120 ||
+    typeof src !== "string" ||
+    src.length === 0 ||
+    src.length > 500 ||
+    !isValidStickerPath(src)
   ) {
     return null;
   }
@@ -334,169 +198,78 @@ function parseSticker(
 
     src,
 
-    x:
-      boundedNumber(
-        value.x,
-        0,
-        100,
-        50,
-      ),
+    x: boundedNumber(value.x, 0, 100, 50),
 
-    y:
-      boundedNumber(
-        value.y,
-        0,
-        100,
-        50,
-      ),
+    y: boundedNumber(value.y, 0, 100, 50),
 
-    width:
-      boundedNumber(
-        value.width,
-        4,
-        60,
-        20,
-      ),
+    width: boundedNumber(value.width, 4, 60, 20),
 
-    scale:
-      boundedNumber(
-        value.scale,
-        STICKER_SCALE_MIN,
-        STICKER_SCALE_MAX,
-        1,
-      ),
+    scale: boundedNumber(value.scale, STICKER_SCALE_MIN, STICKER_SCALE_MAX, 1),
 
-    rotation:
-      boundedNumber(
-        value.rotation,
-        STICKER_ROTATION_MIN,
-        STICKER_ROTATION_MAX,
-        0,
-      ),
+    rotation: boundedNumber(
+      value.rotation,
+      STICKER_ROTATION_MIN,
+      STICKER_ROTATION_MAX,
+      0,
+    ),
 
-    zIndex:
-      boundedInteger(
-        value.zIndex,
-        1,
-        1000,
-        fallbackZIndex,
-      ),
+    zIndex: boundedInteger(value.zIndex, 1, 1000, fallbackZIndex),
 
     label:
-      typeof value.label ===
-        'string'
-        ? value.label.slice(
-            0,
-            120,
-          )
-        : undefined,
+      typeof value.label === "string" ? value.label.slice(0, 120) : undefined,
   };
 }
 
-function parseStickers(
-  value: unknown,
-): EditorSticker[] {
+function parseStickers(value: unknown): EditorSticker[] {
   /*
    * Bestaande orders bevatten nog geen
    * stickers. Een ontbrekend veld wordt
    * daarom veilig als lege array behandeld.
    */
-  if (
-    value ===
-      undefined ||
-    value ===
-      null
-  ) {
+  if (value === undefined || value === null) {
     return [];
   }
 
-  if (
-    !Array.isArray(
-      value,
-    )
-  ) {
-    throw new Error(
-      'Invalid card stickers',
-    );
+  if (!Array.isArray(value)) {
+    throw new Error("Invalid card stickers");
   }
 
-  if (
-    value.length >
-    MAX_STICKERS_PER_SIDE
-  ) {
+  if (value.length > MAX_STICKERS_PER_SIDE) {
     throw new Error(
       `A maximum of ${MAX_STICKERS_PER_SIDE} stickers is allowed per card side`,
     );
   }
 
-  const stickers:
-    EditorSticker[] = [];
+  const stickers: EditorSticker[] = [];
 
-  const usedIds =
-    new Set<string>();
+  const usedIds = new Set<string>();
 
-  for (
-    const rawSticker of
-    value
-  ) {
-    const sticker =
-      parseSticker(
-        rawSticker,
-        stickers.length +
-          1,
-      );
+  for (const rawSticker of value) {
+    const sticker = parseSticker(rawSticker, stickers.length + 1);
 
-    if (
-      !sticker
-    ) {
-      throw new Error(
-        'Invalid card sticker',
-      );
+    if (!sticker) {
+      throw new Error("Invalid card sticker");
     }
 
-    if (
-      usedIds.has(
-        sticker.id,
-      )
-    ) {
-      throw new Error(
-        'Duplicate card sticker',
-      );
+    if (usedIds.has(sticker.id)) {
+      throw new Error("Duplicate card sticker");
     }
 
-    usedIds.add(
-      sticker.id,
-    );
+    usedIds.add(sticker.id);
 
-    stickers.push(
-      sticker,
-    );
+    stickers.push(sticker);
   }
 
   /*
    * Houd de z-volgorde stabiel en compact.
    */
   return stickers
-    .sort(
-      (
-        first,
-        second,
-      ) =>
-        first.zIndex -
-        second.zIndex,
-    )
-    .map(
-      (
-        sticker,
-        index,
-      ) => ({
-        ...sticker,
+    .sort((first, second) => first.zIndex - second.zIndex)
+    .map((sticker, index) => ({
+      ...sticker,
 
-        zIndex:
-          index +
-          1,
-      }),
-    );
+      zIndex: index + 1,
+    }));
 }
 
 function parseSide(
@@ -505,260 +278,115 @@ function parseSide(
   hasPhotoFile: boolean,
   strictPhotoValidation: boolean,
 ): EditorSideState {
-  if (
-    !isRecord(
-      value,
-    )
-  ) {
-    throw new Error(
-      'Invalid card side',
-    );
+  if (!isRecord(value)) {
+    throw new Error("Invalid card side");
   }
 
-  const recipient =
-    value.recipient;
+  const recipient = value.recipient;
 
-  const sender =
-    value.sender;
+  const sender = value.sender;
 
-  const message =
-    value.message;
+  const message = value.message;
 
   if (
-    typeof recipient !==
-      'string' ||
-    recipient.length >
-      80 ||
-    typeof sender !==
-      'string' ||
-    sender.length >
-      80 ||
-    typeof message !==
-      'string' ||
-    message.length >
-      800
+    typeof recipient !== "string" ||
+    recipient.length > 80 ||
+    typeof sender !== "string" ||
+    sender.length > 80 ||
+    typeof message !== "string" ||
+    message.length > 800
   ) {
-    throw new Error(
-      'Invalid card text',
-    );
+    throw new Error("Invalid card text");
   }
 
-  const styles =
-    isRecord(
-      value.textStyles,
-    )
-      ? value.textStyles
-      : {};
+  const styles = isRecord(value.textStyles) ? value.textStyles : {};
 
-  const legacyStyle =
-    parseStyle(
-      value.textStyle,
-      fallback.textStyle,
-    );
+  const legacyStyle = parseStyle(value.textStyle, fallback.textStyle);
 
-  const textStyles = (
-    [
-      'recipient',
-      'sender',
-      'message',
-    ] as const
-  ).reduce(
-    (
-      result,
-      layer,
-    ) => {
-      result[
-        layer
-      ] =
-        parseStyle(
-          styles[
-            layer
-          ],
+  const textStyles = (["recipient", "sender", "message"] as const).reduce(
+    (result, layer) => {
+      result[layer] = parseStyle(
+        styles[layer],
 
-          fallback
-            .textStyles[
-            layer
-          ] ??
-            legacyStyle,
-        );
+        fallback.textStyles[layer] ?? legacyStyle,
+      );
 
       return result;
     },
 
-    {} as Record<
-      EditorTextLayer,
-      EditorTextStyle
-    >,
+    {} as Record<EditorTextLayer, EditorTextStyle>,
   );
 
-  const positions =
-    isRecord(
-      value.textPositions,
-    )
-      ? value.textPositions
-      : {};
+  const positions = isRecord(value.textPositions) ? value.textPositions : {};
 
-  const textPositions = (
-    [
-      'recipient',
-      'sender',
-      'message',
-    ] as const
-  ).reduce(
-    (
-      result,
-      layer,
-    ) => {
-      result[
-        layer
-      ] =
-        parsePosition(
-          positions[
-            layer
-          ],
+  const textPositions = (["recipient", "sender", "message"] as const).reduce(
+    (result, layer) => {
+      result[layer] = parsePosition(
+        positions[layer],
 
-          fallback
-            .textPositions[
-            layer
-          ],
-        );
+        fallback.textPositions[layer],
+      );
 
       return result;
     },
 
-    {} as Record<
-      EditorTextLayer,
-      EditorPosition
-    >,
+    {} as Record<EditorTextLayer, EditorPosition>,
   );
 
-  const stickers =
-    parseStickers(
-      value.stickers,
-    );
+  const stickers = parseStickers(value.stickers);
 
-  let photo:
-    EditorPhotoLayer | null =
-    null;
+  let photo: EditorPhotoLayer | null = null;
 
-  const hasSerializedPhoto =
-    value.photo !==
-      null &&
-    value.photo !==
-      undefined;
+  const hasSerializedPhoto = value.photo !== null && value.photo !== undefined;
 
-  if (
-    hasSerializedPhoto &&
-    hasPhotoFile
-  ) {
-    if (
-      !isRecord(
-        value.photo,
-      )
-    ) {
-      if (
-        strictPhotoValidation
-      ) {
-        throw new Error(
-          'Reselect the card photo before checkout',
-        );
+  if (hasSerializedPhoto && hasPhotoFile) {
+    if (!isRecord(value.photo)) {
+      if (strictPhotoValidation) {
+        throw new Error("Reselect the card photo before checkout");
       }
 
-      photo =
-        createFallbackPhotoLayer();
+      photo = createFallbackPhotoLayer();
     } else {
       photo = {
-        width:
-          boundedNumber(
-            value.photo.width,
-            1,
-            12000,
-            1200,
-          ),
+        width: boundedNumber(value.photo.width, 1, 12000, 1200),
 
-        height:
-          boundedNumber(
-            value.photo.height,
-            1,
-            12000,
-            1200,
-          ),
+        height: boundedNumber(value.photo.height, 1, 12000, 1200),
 
-        scale:
-          boundedNumber(
-            value.photo.scale,
-            PHOTO_SCALE_MIN,
-            PHOTO_SCALE_MAX,
-            1,
-          ),
+        scale: boundedNumber(
+          value.photo.scale,
+          PHOTO_SCALE_MIN,
+          PHOTO_SCALE_MAX,
+          1,
+        ),
 
-        x:
-          boundedNumber(
-            value.photo.x,
-            0,
-            100,
-            50,
-          ),
+        x: boundedNumber(value.photo.x, 0, 100, 50),
 
-        y:
-          boundedNumber(
-            value.photo.y,
-            0,
-            100,
-            50,
-          ),
+        y: boundedNumber(value.photo.y, 0, 100, 50),
 
-        rotation:
-          boundedNumber(
-            value.photo.rotation,
-            -30,
-            30,
-            0,
-          ),
+        rotation: boundedNumber(value.photo.rotation, -30, 30, 0),
 
-        frameSize:
-          parsePhotoFrameSize(
-            value.photo
-              .frameSize,
-          ),
+        frameSize: parsePhotoFrameSize(value.photo.frameSize),
 
-        requiresReselection:
-          false,
+        requiresReselection: false,
       };
     }
-  } else if (
-    hasSerializedPhoto &&
-    !hasPhotoFile
-  ) {
-    if (
-      strictPhotoValidation
-    ) {
-      throw new Error(
-        'Reselect the card photo before checkout',
-      );
+  } else if (hasSerializedPhoto && !hasPhotoFile) {
+    if (strictPhotoValidation) {
+      throw new Error("Reselect the card photo before checkout");
     }
 
-    photo =
-      null;
-  } else if (
-    !hasSerializedPhoto &&
-    hasPhotoFile
-  ) {
+    photo = null;
+  } else if (!hasSerializedPhoto && hasPhotoFile) {
     /*
      * Bestaande bestellingen kunnen een
      * opgeslagen fotobestand hebben zonder
      * photo-metadata in customization.
      */
-    if (
-      strictPhotoValidation
-    ) {
-      throw new Error(
-        'Unexpected card photo',
-      );
+    if (strictPhotoValidation) {
+      throw new Error("Unexpected card photo");
     }
 
-    photo =
-      createFallbackPhotoLayer();
+    photo = createFallbackPhotoLayer();
   }
 
   return {
@@ -768,8 +396,7 @@ function parseSide(
 
     message,
 
-    textStyle:
-      legacyStyle,
+    textStyle: legacyStyle,
 
     textStyles,
 
@@ -784,153 +411,89 @@ function parseSide(
 export function serializeEditorDraft(
   draft: EditorDraft,
 ): SerializableOrderDraft {
-  const serializeSticker = (
-    sticker: EditorSticker,
-  ): EditorSticker => ({
-    id:
-      sticker.id,
+  const serializeSticker = (sticker: EditorSticker): EditorSticker => ({
+    id: sticker.id,
 
-    assetId:
-      sticker.assetId,
+    assetId: sticker.assetId,
 
-    src:
-      sticker.src,
+    src: sticker.src,
 
-    x:
-      boundedNumber(
-        sticker.x,
-        0,
-        100,
-        50,
-      ),
+    x: boundedNumber(sticker.x, 0, 100, 50),
 
-    y:
-      boundedNumber(
-        sticker.y,
-        0,
-        100,
-        50,
-      ),
+    y: boundedNumber(sticker.y, 0, 100, 50),
 
-    width:
-      boundedNumber(
-        sticker.width,
-        4,
-        60,
-        20,
-      ),
+    width: boundedNumber(sticker.width, 4, 60, 20),
 
-    scale:
-      boundedNumber(
-        sticker.scale,
-        STICKER_SCALE_MIN,
-        STICKER_SCALE_MAX,
-        1,
-      ),
+    scale: boundedNumber(
+      sticker.scale,
+      STICKER_SCALE_MIN,
+      STICKER_SCALE_MAX,
+      1,
+    ),
 
-    rotation:
-      boundedNumber(
-        sticker.rotation,
-        STICKER_ROTATION_MIN,
-        STICKER_ROTATION_MAX,
-        0,
-      ),
+    rotation: boundedNumber(
+      sticker.rotation,
+      STICKER_ROTATION_MIN,
+      STICKER_ROTATION_MAX,
+      0,
+    ),
 
-    zIndex:
-      boundedInteger(
-        sticker.zIndex,
-        1,
-        1000,
-        1,
-      ),
+    zIndex: boundedInteger(sticker.zIndex, 1, 1000, 1),
 
     label:
-      typeof sticker.label ===
-        'string'
-        ? sticker.label.slice(
-            0,
-            120,
-          )
+      typeof sticker.label === "string"
+        ? sticker.label.slice(0, 120)
         : undefined,
   });
 
-  const serializeSide = (
-    side: EditorSideState,
-  ): SerializableEditorSide => ({
-    recipient:
-      side.recipient,
+  const serializeSide = (side: EditorSideState): SerializableEditorSide => ({
+    recipient: side.recipient,
 
-    sender:
-      side.sender,
+    sender: side.sender,
 
-    message:
-      side.message,
+    message: side.message,
 
-    textStyle:
-      side.textStyle,
+    textStyle: side.textStyle,
 
-    textStyles:
-      side.textStyles,
+    textStyles: side.textStyles,
 
-    textPositions:
-      side.textPositions,
+    textPositions: side.textPositions,
 
-    stickers:
-      (
-        side.stickers ??
-        []
-      )
-        .slice(
-          0,
-          MAX_STICKERS_PER_SIDE,
-        )
-        .map(
-          serializeSticker,
-        ),
+    stickers: (side.stickers ?? [])
+      .slice(0, MAX_STICKERS_PER_SIDE)
+      .map(serializeSticker),
 
-    photo:
-      side.photo
-        ? {
-            width:
-              side.photo.width,
+    photo: side.photo
+      ? {
+          width: side.photo.width,
 
-            height:
-              side.photo.height,
+          height: side.photo.height,
 
-            scale:
-              side.photo.scale,
+          scale: side.photo.scale,
 
-            x:
-              side.photo.x,
+          x: side.photo.x,
 
-            y:
-              side.photo.y,
+          y: side.photo.y,
 
-            rotation:
-              side.photo.rotation,
+          rotation: side.photo.rotation,
 
-            frameSize:
-              side.photo.frameSize,
-          }
-        : null,
+          frameSize: side.photo.frameSize,
+        }
+      : null,
   });
 
   return {
-    side:
-      draft.side,
+    side: draft.side,
 
-    previewMode:
-      draft.previewMode,
+    insidePage: draft.insidePage,
 
-    front:
-      serializeSide(
-        draft.front,
-      ),
+    previewMode: draft.previewMode,
 
-    inside:
-      serializeSide(
-        draft.inside,
-      ),
+    front: serializeSide(draft.front),
+
+    insideLeft: serializeSide(draft.insideLeft),
+
+    inside: serializeSide(draft.inside),
   };
 }
 
@@ -940,53 +503,54 @@ export function parseOrderDraft(
   language: CardLanguage,
   hasFrontPhoto: boolean,
   hasInsidePhoto: boolean,
-  strictPhotoValidation =
-    true,
+  strictPhotoValidation = true,
 ): EditorDraft {
-  if (
-    !isRecord(
-      value,
-    )
-  ) {
-    throw new Error(
-      'Invalid card draft',
-    );
+  if (!isRecord(value)) {
+    throw new Error("Invalid card draft");
   }
 
-  const defaults =
-    createEditorRuntimeState(
-      card,
-      language,
-    ).draft;
+  const defaults = createEditorRuntimeState(card, language).draft;
 
   return {
-    side:
-      value.side ===
-        'inside'
-        ? 'inside'
-        : 'front',
+    side: value.side === "inside" ? "inside" : "front",
+
+    insidePage: value.insidePage === "left" ? "left" : "right",
 
     /*
      * Opgeslagen bestellingen worden altijd
      * schoon weergegeven zonder editorguides.
      */
-    previewMode:
-      'clean',
+    previewMode: "clean",
 
-    front:
-      parseSide(
-        value.front,
-        defaults.front,
-        hasFrontPhoto,
-        strictPhotoValidation,
-      ),
+    front: parseSide(
+      value.front,
+      defaults.front,
+      hasFrontPhoto,
+      strictPhotoValidation,
+    ),
 
-    inside:
-      parseSide(
-        value.inside,
-        defaults.inside,
-        hasInsidePhoto,
-        strictPhotoValidation,
-      ),
+    /*
+     * Backwards compatibility:
+     * oudere bestellingen hebben nog geen insideLeft.
+     */
+    insideLeft:
+      value.insideLeft !== undefined
+        ? parseSide(
+            value.insideLeft,
+            defaults.insideLeft,
+            hasInsidePhoto,
+            strictPhotoValidation,
+          )
+        : defaults.insideLeft,
+
+    /*
+     * De bestaande inside-state blijft Inside right.
+     */
+    inside: parseSide(
+      value.inside,
+      defaults.inside,
+      hasInsidePhoto,
+      strictPhotoValidation,
+    ),
   };
 }

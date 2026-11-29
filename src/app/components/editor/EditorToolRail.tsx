@@ -5,8 +5,11 @@ import type { CardLanguage } from "../../../lib/card-types";
 export type EditorTool =
   "layout" | "text" | "photo" | "stickers" | "video" | "audio" | "handwriting";
 
+export type EditorToolSurface = "front" | "inside";
+
 interface EditorToolRailProps {
   language: CardLanguage;
+  surface?: EditorToolSurface;
   activeTool: EditorTool | null;
   hasPhoto?: boolean;
   stickerCount?: number;
@@ -14,7 +17,7 @@ interface EditorToolRailProps {
   onToolSelect: (tool: EditorTool) => void;
 }
 
-const tools: EditorTool[] = [
+const insideTools: EditorTool[] = [
   "layout",
   "text",
   "photo",
@@ -24,15 +27,20 @@ const tools: EditorTool[] = [
   "handwriting",
 ];
 
+const frontTools: EditorTool[] = ["text", "stickers", "video", "audio"];
+
 const enabledTools = new Set<EditorTool>(["text", "photo", "stickers"]);
 
 export default function EditorToolRail({
   language,
+  surface = "inside",
   activeTool,
   hasPhoto = false,
   stickerCount = 0,
   onToolSelect,
 }: EditorToolRailProps) {
+  const tools = surface === "front" ? frontTools : insideTools;
+
   const text = {
     so: {
       layout: "Qaab",
@@ -289,7 +297,11 @@ export default function EditorToolRail({
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {tools.map((tool, index) => {
           const active = activeTool === tool;
-          const enabled = enabledTools.has(tool);
+
+          const enabled =
+            surface === "front"
+              ? tool === "text" || tool === "stickers"
+              : enabledTools.has(tool);
 
           const showPhotoDot = tool === "photo" && hasPhoto;
 

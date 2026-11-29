@@ -20,6 +20,7 @@ import {
   type EditorAction,
   type EditorPhotoFrameSize,
   type EditorPhotoLayer,
+  type EditorPosition,
   type EditorPreviewMode,
   type EditorStickerChanges,
   type EditorTextLayer,
@@ -235,6 +236,8 @@ export default function CardBuilder({
   const photoFilesRef = useRef(new Map<string, File>());
 
   const photoInputRef = useRef<HTMLInputElement>(null);
+
+  const pendingStickerPositionRef = useRef<EditorPosition | null>(null);
 
   const checkoutSubmittingRef = useRef(false);
 
@@ -715,7 +718,10 @@ export default function CardBuilder({
         defaultRotation: asset.defaultRotation,
       },
       activeSideData.stickers,
+      pendingStickerPositionRef.current ?? undefined,
     );
+
+    pendingStickerPositionRef.current = null;
 
     commitAction({
       type: "ADD_STICKER",
@@ -935,28 +941,26 @@ export default function CardBuilder({
           side: "front",
         });
       }
-    } else {
+    } else if (
+      activeStagePosition === "inside-left" ||
+      activeStagePosition === "inside-right"
+    ) {
       setActivePage("inside");
-
-      /*
-       * Binnenkant:
-       *
-       * Photos horen bij Inside left.
-       * Text en Stickers horen bij Inside right.
-       *
-       * Hierdoor staat de pagina waarop de bewerking terechtkomt
-       * altijd direct rechts van het geopende toolmenu.
-       */
-      if (tool === "photo") {
-        setActiveStagePosition("inside-left");
-      } else {
-        setActiveStagePosition("inside-right");
-      }
 
       if (draft.side !== "inside") {
         commitAction({
           type: "SET_SIDE",
           side: "inside",
+        });
+      }
+
+      const targetInsidePage =
+        activeStagePosition === "inside-left" ? "left" : "right";
+
+      if (draft.insidePage !== targetInsidePage) {
+        commitAction({
+          type: "SET_INSIDE_PAGE",
+          page: targetInsidePage,
         });
       }
     }
@@ -1013,17 +1017,26 @@ export default function CardBuilder({
 
     if (position === "front") {
       setActivePage("front");
-      setActiveTool(null);
+      setSelectedLayer("text");
+
+      if (draft.side !== "front") {
+        commitAction({
+          type: "SET_SIDE",
+          side: "front",
+        });
+      }
+
       return;
     }
 
     if (position === "back") {
       setActivePage("back");
-      setActiveTool(null);
+      setSelectedLayer("text");
       return;
     }
 
     setActivePage("inside");
+    setSelectedLayer("text");
 
     if (draft.side !== "inside") {
       commitAction({
@@ -1031,8 +1044,16 @@ export default function CardBuilder({
         side: "inside",
       });
     }
-  };
 
+    const targetInsidePage = position === "inside-left" ? "left" : "right";
+
+    if (draft.insidePage !== targetInsidePage) {
+      commitAction({
+        type: "SET_INSIDE_PAGE",
+        page: targetInsidePage,
+      });
+    }
+  };
   const handleContinueFromTopBar = () => {
     if (activeStagePosition === "front") {
       handleStagePositionChange("inside-left");
@@ -1392,53 +1413,38 @@ export default function CardBuilder({
               }
               insideLeft={
                 <EditorInsideLeftPage
-                  inside={draft.inside}
-                  interactive={draft.previewMode === "edit"}
-                  showEditGuides={draft.previewMode === "edit"}
-                  selected={selectedLayer === "photo"}
-                  onRequestPhoto={() => {
-                    setSelectedLayer("photo");
-                    setSelectedStickerId(null);
-                  }}
-                  onPhotoSelect={() => {
-                    setSelectedLayer("photo");
-                    setSelectedStickerId(null);
-                  }}
-                  onPhotoRemove={() => {
-                    commitAction({
-                      type: "REMOVE_PHOTO",
-                    });
-
-                    setSelectedLayer("text");
-                    setSelectedStickerId(null);
-                  }}
-                  onPhotoPositionChange={(position, recordHistory) => {
-                    dispatch({
-                      type: "ADJUST_PHOTO",
-                      changes: position,
-                      recordHistory: false,
-                    });
-
-                    setHasUnsavedChanges(true);
-
-                    if (recordHistory) {
-                      dispatch({
-                        type: "COMMIT_DRAFT",
-                      });
-                    }
-                  }}
-                />
-              }
-              insideRight={
-                <EditorInsideRightPage
                   card={card}
                   language={currentLanguage}
-                  inside={draft.inside}
-                  interactive={draft.previewMode === "edit"}
-                  showEditGuides={draft.previewMode === "edit"}
+                  inside={draft.insideLeft}
+                  interactive={
+                    draft.previewMode === "edit" &&
+                    activeStagePosition === "inside-left"
+                  }
+                  showEditGuides={
+                    draft.previewMode === "edit" &&
+                    activeStagePosition === "inside-left"
+                  }
                   activeTextLayer={activeTextLayer}
                   selectedLayer={selectedLayer}
                   selectedStickerId={selectedStickerId}
+                  onRequestPhoto={() => {
+                    setActiveTool("photo");
+                    setSelectedLayer("photo");
+                    setSelectedStickerId(null);
+
+                    window.requestAnimationFrame(() => {
+                      window.requestAnimationFrame(() => {
+                        photoInputRef.current?.click();
+                      });
+                    });
+                  }}
+                  onRequestSticker={(position) => {
+                    pendingStickerPositionRef.current = position;
+
+                    setActiveTool("stickers");
+                    setSelectedLayer("sticker");
+                    setSelectedStickerId(null);
+                  }}
                   onTextSelect={(layer) => {
                     setActiveTextLayer(layer);
                     setSelectedLayer("text");
@@ -1459,6 +1465,120 @@ export default function CardBuilder({
                         type: "COMMIT_DRAFT",
                       });
                     }
+                  }}
+                  onPhotoSelect={() => {
+                    setSelectedLayer("photo");
+                    setSelectedStickerId(null);
+                  }}
+                  onPhotoPositionChange={(position, recordHistory) => {
+                    dispatch({
+                      type: "ADJUST_PHOTO",
+                      changes: position,
+                      recordHistory: false,
+                    });
+
+                    setHasUnsavedChanges(true);
+
+                    if (recordHistory) {
+                      dispatch({
+                        type: "COMMIT_DRAFT",
+                      });
+                    }
+                  }}
+                  onPhotoRemove={() => {
+                    commitAction({
+                      type: "REMOVE_PHOTO",
+                    });
+
+                    setSelectedLayer("text");
+                    setSelectedStickerId(null);
+                  }}
+                  onStickerSelect={handleSelectSticker}
+                  onStickerChange={handleStickerChange}
+                  onStickerRemove={handleRemoveSticker}
+                />
+              }
+              insideRight={
+                <EditorInsideRightPage
+                  card={card}
+                  language={currentLanguage}
+                  inside={draft.inside}
+                  interactive={
+                    draft.previewMode === "edit" &&
+                    activeStagePosition === "inside-right"
+                  }
+                  showEditGuides={
+                    draft.previewMode === "edit" &&
+                    activeStagePosition === "inside-right"
+                  }
+                  activeTextLayer={activeTextLayer}
+                  selectedLayer={selectedLayer}
+                  selectedStickerId={selectedStickerId}
+                  onRequestPhoto={() => {
+                    setActiveTool("photo");
+                    setSelectedLayer("photo");
+                    setSelectedStickerId(null);
+
+                    window.requestAnimationFrame(() => {
+                      window.requestAnimationFrame(() => {
+                        photoInputRef.current?.click();
+                      });
+                    });
+                  }}
+                  onRequestSticker={(position) => {
+                    pendingStickerPositionRef.current = position;
+
+                    setActiveTool("stickers");
+                    setSelectedLayer("sticker");
+                    setSelectedStickerId(null);
+                  }}
+                  onTextSelect={(layer) => {
+                    setActiveTextLayer(layer);
+                    setSelectedLayer("text");
+                    setSelectedStickerId(null);
+                  }}
+                  onTextPositionChange={(layer, position, recordHistory) => {
+                    dispatch({
+                      type: "SET_TEXT_POSITION",
+                      layer,
+                      position,
+                      recordHistory: false,
+                    });
+
+                    setHasUnsavedChanges(true);
+
+                    if (recordHistory) {
+                      dispatch({
+                        type: "COMMIT_DRAFT",
+                      });
+                    }
+                  }}
+                  onPhotoSelect={() => {
+                    setSelectedLayer("photo");
+                    setSelectedStickerId(null);
+                  }}
+                  onPhotoPositionChange={(position, recordHistory) => {
+                    dispatch({
+                      type: "ADJUST_PHOTO",
+                      changes: position,
+                      recordHistory: false,
+                    });
+
+                    setHasUnsavedChanges(true);
+
+                    if (recordHistory) {
+                      dispatch({
+                        type: "COMMIT_DRAFT",
+                      });
+                    }
+                  }}
+                  onPhotoRemove={() => {
+                    commitAction({
+                      type: "REMOVE_PHOTO",
+                    });
+
+                    setSelectedLayer("text");
+                    setSelectedStickerId(null);
                   }}
                   onStickerSelect={handleSelectSticker}
                   onStickerChange={handleStickerChange}
@@ -1490,19 +1610,11 @@ export default function CardBuilder({
                       activeStagePosition === "front" ? "front" : "inside"
                     }
                     activeTool={activeTool}
-                    hasPhoto={
-                      activeStagePosition === "front"
-                        ? false
-                        : Boolean(
-                            draft.inside.photo &&
-                            !draft.inside.photo.requiresReselection,
-                          )
-                    }
-                    stickerCount={
-                      activeStagePosition === "front"
-                        ? draft.front.stickers.length
-                        : draft.inside.stickers.length
-                    }
+                    hasPhoto={Boolean(
+                      activeSideData.photo &&
+                      !activeSideData.photo.requiresReselection,
+                    )}
+                    stickerCount={activeSideData.stickers.length}
                     onToolSelect={handleToolSelect}
                   />
                 )

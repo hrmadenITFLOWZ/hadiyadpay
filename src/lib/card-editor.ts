@@ -2,7 +2,7 @@
 
 import { getCardComposition } from "./card-composition";
 
-export const DRAFT_STORAGE_VERSION = 8;
+export const DRAFT_STORAGE_VERSION = 9;
 
 export const DRAFT_STORAGE_PREFIX = "hadiyadpay:editor-draft";
 
@@ -21,6 +21,8 @@ export const STICKER_ROTATION_MAX = 180;
 export const MAX_STICKERS_PER_SIDE = 20;
 
 export type EditorSide = "front" | "inside";
+
+export type EditorInsidePage = "left" | "right";
 
 export type EditorTextLayer = "recipient" | "sender" | "message";
 
@@ -151,8 +153,20 @@ export interface EditorSideState {
 
 export interface EditorDraft {
   side: EditorSide;
+  insidePage: EditorInsidePage;
   previewMode: EditorPreviewMode;
+
   front: EditorSideState;
+
+  /*
+   * Zelfstandige linker binnenpagina.
+   */
+  insideLeft: EditorSideState;
+
+  /*
+   * Bestaande inside-state blijft de rechter binnenpagina.
+   * Dit voorkomt dat bestaande drafts hun inhoud verliezen.
+   */
   inside: EditorSideState;
 }
 
@@ -169,8 +183,12 @@ interface StoredEditorSide extends Omit<EditorSideState, "photo"> {
   photo: StoredEditorPhoto | null;
 }
 
-interface StoredEditorDraftData extends Omit<EditorDraft, "front" | "inside"> {
+interface StoredEditorDraftData extends Omit<
+  EditorDraft,
+  "front" | "insideLeft" | "inside"
+> {
   front: StoredEditorSide;
+  insideLeft: StoredEditorSide;
   inside: StoredEditorSide;
 }
 
@@ -191,6 +209,11 @@ export type EditorAction =
       type: "SET_SIDE";
 
       side: EditorSide;
+    }
+  | {
+      type: "SET_INSIDE_PAGE";
+
+      page: EditorInsidePage;
     }
   | {
       type: "SET_FIELD";
@@ -552,8 +575,34 @@ const createSideState = (
   };
 };
 
+const createInsideLeftState = (
+  card: CardOption,
+  currentLanguage: CardLanguage,
+): EditorSideState => {
+  const state = createSideState(card, currentLanguage, "inside");
+
+  return {
+    ...state,
+
+    /*
+     * De linker binnenpagina begint leeg, maar ondersteunt
+     * dezelfde tekst-, foto- en stickerlagen als Inside right.
+     */
+    recipient: "",
+    sender: "",
+    message: "",
+
+    photo: null,
+    stickers: [],
+  };
+};
+
 function getSideState(draft: EditorDraft, side: EditorSide): EditorSideState {
-  return side === "front" ? draft.front : draft.inside;
+  if (side === "front") {
+    return draft.front;
+  }
+
+  return draft.insidePage === "left" ? draft.insideLeft : draft.inside;
 }
 
 function setSideState(
@@ -567,6 +616,17 @@ function setSideState(
 
       front: {
         ...draft.front,
+        ...nextSideState,
+      },
+    };
+  }
+
+  if (draft.insidePage === "left") {
+    return {
+      ...draft,
+
+      insideLeft: {
+        ...draft.insideLeft,
         ...nextSideState,
       },
     };
@@ -884,9 +944,13 @@ function normalizeDraft(
   const fallback: EditorDraft = {
     side: "front",
 
+    insidePage: "right",
+
     previewMode: "edit",
 
     front: createSideState(card, currentLanguage, "front"),
+
+    insideLeft: createInsideLeftState(card, currentLanguage),
 
     inside: createSideState(card, currentLanguage, "inside"),
   };
@@ -900,6 +964,8 @@ function normalizeDraft(
   return {
     side: candidate.side === "inside" ? "inside" : "front",
 
+    insidePage: candidate.insidePage === "left" ? "left" : "right",
+
     previewMode:
       candidate.previewMode === "clean" || candidate.previewMode === "full"
         ? candidate.previewMode
@@ -912,6 +978,17 @@ function normalizeDraft(
       storageVersion,
       "front",
     ),
+
+    insideLeft:
+      storageVersion >= 9
+        ? normalizeSideState(
+            candidate.insideLeft,
+            card,
+            currentLanguage,
+            storageVersion,
+            "inside",
+          )
+        : createInsideLeftState(card, currentLanguage),
 
     inside: normalizeSideState(
       candidate.inside,
@@ -930,9 +1007,13 @@ export function createEditorRuntimeState(
   const draft: EditorDraft = {
     side: "front",
 
+    insidePage: "right",
+
     previewMode: "edit",
 
     front: createSideState(card, currentLanguage, "front"),
+
+    insideLeft: createInsideLeftState(card, currentLanguage),
 
     inside: createSideState(card, currentLanguage, "inside"),
   };
@@ -1071,6 +1152,18 @@ export function editorReducer(
 
         side: action.side,
       });
+    }
+
+    case "SET_INSIDE_PAGE": {
+      return {
+        ...state,
+
+        draft: {
+          ...state.draft,
+
+          insidePage: action.page,
+        },
+      };
     }
 
     case "SET_FIELD": {
@@ -1565,11 +1658,14 @@ export function editorReducer(
     }
 
     case "RESET_ACTIVE_SIDE": {
-      const nextSide = createSideState(
-        action.card,
-        action.currentLanguage,
-        state.draft.side,
-      );
+      const nextSide =
+        state.draft.side === "inside" && state.draft.insidePage === "left"
+          ? createInsideLeftState(action.card, action.currentLanguage)
+          : createSideState(
+              action.card,
+              action.currentLanguage,
+              state.draft.side,
+            );
 
       const nextDraft = setSideState(state.draft, state.draft.side, nextSide);
 
@@ -1680,6 +1776,8 @@ export function saveDraftToStorage(card: CardOption, draft: EditorDraft) {
     draft: {
       side: draft.side,
 
+      insidePage: draft.insidePage,
+
       previewMode: draft.previewMode,
 
       front: {
@@ -1688,6 +1786,14 @@ export function saveDraftToStorage(card: CardOption, draft: EditorDraft) {
         stickers: normalizeStickers(draft.front.stickers),
 
         photo: toStoredPhoto(draft.front.photo),
+      },
+
+      insideLeft: {
+        ...draft.insideLeft,
+
+        stickers: normalizeStickers(draft.insideLeft.stickers),
+
+        photo: toStoredPhoto(draft.insideLeft.photo),
       },
 
       inside: {
@@ -1706,7 +1812,11 @@ export function saveDraftToStorage(card: CardOption, draft: EditorDraft) {
 }
 
 export function getActiveSideData(draft: EditorDraft): EditorSideState {
-  return draft.side === "front" ? draft.front : draft.inside;
+  if (draft.side === "front") {
+    return draft.front;
+  }
+
+  return draft.insidePage === "left" ? draft.insideLeft : draft.inside;
 }
 
 export function getTextStyleForSide(
@@ -1737,6 +1847,7 @@ export function createStickerInstance(
     defaultRotation?: number;
   },
   existingStickers: EditorSticker[] = [],
+  initialPosition?: EditorPosition,
 ): EditorSticker {
   const randomPart =
     typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
@@ -1750,9 +1861,9 @@ export function createStickerInstance(
 
     src: asset.src,
 
-    x: 50,
+    x: clampPosition(initialPosition?.x ?? 50),
 
-    y: 50,
+    y: clampPosition(initialPosition?.y ?? 50),
 
     width: clampStickerWidth(Number(asset.defaultWidth ?? 20)),
 
@@ -1775,3 +1886,4 @@ export function createStickerInstance(
     label: asset.label,
   };
 }
+
