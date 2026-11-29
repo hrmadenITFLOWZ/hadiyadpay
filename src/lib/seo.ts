@@ -1,8 +1,8 @@
-import { getArtworkPath } from './catalog';
-import type { CardOption } from './card-types';
+import { getArtworkPath } from "./catalog";
+import type { CardOption } from "./card-types";
 
 export function getSiteUrl(): URL {
-  return new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://hadiyadpay.com');
+  return new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://myhadiyad.com");
 }
 
 export function absoluteSiteUrl(path: string): string {
@@ -16,10 +16,10 @@ export interface BreadcrumbItem {
 
 export function toBreadcrumbListJsonLd(items: BreadcrumbItem[]) {
   return {
-    '@context': 'https://schema.org',
-    '@type': 'BreadcrumbList',
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
     itemListElement: items.map((item, index) => ({
-      '@type': 'ListItem',
+      "@type": "ListItem",
       position: index + 1,
       name: item.name,
       item: item.url,
@@ -29,8 +29,8 @@ export function toBreadcrumbListJsonLd(items: BreadcrumbItem[]) {
 
 export function toCardJsonLd(card: CardOption) {
   return {
-    '@context': 'https://schema.org',
-    '@type': 'CreativeWork',
+    "@context": "https://schema.org",
+    "@type": "CreativeWork",
     name: card.title.en,
     description: card.description.en,
     image: getArtworkPath(card),
@@ -41,13 +41,13 @@ export function toCardJsonLd(card: CardOption) {
 
 export function toItemListJsonLd(cards: readonly CardOption[]) {
   return {
-    '@context': 'https://schema.org',
-    '@type': 'ItemList',
-    name: 'HadiyadPay digital greeting cards',
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name: "My Hadiyad digital greeting cards",
     numberOfItems: cards.length,
-    itemListOrder: 'https://schema.org/ItemListOrderAscending',
+    itemListOrder: "https://schema.org/ItemListOrderAscending",
     itemListElement: cards.map((card, index) => ({
-      '@type': 'ListItem',
+      "@type": "ListItem",
       position: index + 1,
       name: card.title.en,
       url: absoluteSiteUrl(`/kaart/${card.slug}`),

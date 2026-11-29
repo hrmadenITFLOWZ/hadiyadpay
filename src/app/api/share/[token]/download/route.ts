@@ -1,208 +1,103 @@
-import {
-  readFile,
-} from 'node:fs/promises';
+import { readFile } from "node:fs/promises";
 
-import {
-  join,
-} from 'node:path';
+import { join } from "node:path";
 
-import {
-  NextResponse,
-  type NextRequest,
-} from 'next/server';
+import { NextResponse, type NextRequest } from "next/server";
 
-import {
-  cardOptions,
-} from '../../../../data/cardOptions';
+import { cardOptions } from "../../../../data/cardOptions";
 
 import {
   getCardArtworkSource,
   type CardArtworkSource,
-} from '../../../../../lib/card-types';
+} from "../../../../../lib/card-types";
 
-import {
-  parseOrderDraft,
-} from '../../../../../lib/card-order';
+import { parseOrderDraft } from "../../../../../lib/card-order";
 
 import {
   renderCardSvg,
   renderInsidePhotoSvg,
-} from '../../../../../lib/card-composition';
+} from "../../../../../lib/card-composition";
 
-import {
-  getCardProductionProfile,
-} from '../../../../../lib/card-production';
+import { getCardProductionProfile } from "../../../../../lib/card-production";
 
-import {
-  getOrderForShareToken,
-} from '../../../../../lib/server/share-access';
+import { getOrderForShareToken } from "../../../../../lib/server/share-access";
 
-export const runtime =
-  'nodejs';
+export const runtime = "nodejs";
 
-type CardSide =
-  | 'cover'
-  | 'inside'
-  | 'inside-photo'
-  | 'complete';
+type CardSide = "cover" | "inside" | "inside-photo" | "complete";
 
-function getArtworkMimeType(
-  source: CardArtworkSource,
-): string {
-  if (
-    source.endsWith(
-      '.svg',
-    )
-  ) {
-    return 'image/svg+xml';
+function getArtworkMimeType(source: CardArtworkSource): string {
+  if (source.endsWith(".svg")) {
+    return "image/svg+xml";
   }
 
-  if (
-    source.endsWith(
-      '.png',
-    )
-  ) {
-    return 'image/png';
+  if (source.endsWith(".png")) {
+    return "image/png";
   }
 
-  if (
-    source.endsWith(
-      '.webp',
-    )
-  ) {
-    return 'image/webp';
+  if (source.endsWith(".webp")) {
+    return "image/webp";
   }
 
-  if (
-    source.endsWith(
-      '.jpg',
-    ) ||
-    source.endsWith(
-      '.jpeg',
-    )
-  ) {
-    return 'image/jpeg';
+  if (source.endsWith(".jpg") || source.endsWith(".jpeg")) {
+    return "image/jpeg";
   }
 
-  return 'application/octet-stream';
+  return "application/octet-stream";
 }
 
-function getArtworkExtension(
-  source: CardArtworkSource,
-): string {
-  if (
-    source.endsWith(
-      '.svg',
-    )
-  ) {
-    return 'svg';
+function getArtworkExtension(source: CardArtworkSource): string {
+  if (source.endsWith(".svg")) {
+    return "svg";
   }
 
-  if (
-    source.endsWith(
-      '.png',
-    )
-  ) {
-    return 'png';
+  if (source.endsWith(".png")) {
+    return "png";
   }
 
-  if (
-    source.endsWith(
-      '.webp',
-    )
-  ) {
-    return 'webp';
+  if (source.endsWith(".webp")) {
+    return "webp";
   }
 
-  if (
-    source.endsWith(
-      '.jpg',
-    ) ||
-    source.endsWith(
-      '.jpeg',
-    )
-  ) {
-    return 'jpg';
+  if (source.endsWith(".jpg") || source.endsWith(".jpeg")) {
+    return "jpg";
   }
 
-  return 'bin';
+  return "bin";
 }
 
-function createDataUrl(
-  mimeType: string,
-  content:
-    Buffer | string,
-): string {
+function createDataUrl(mimeType: string, content: Buffer | string): string {
   const buffer =
-    typeof content ===
-      'string'
-      ? Buffer.from(
-          content,
-          'utf8',
-        )
-      : content;
+    typeof content === "string" ? Buffer.from(content, "utf8") : content;
 
-  return `data:${mimeType};base64,${buffer.toString(
-    'base64',
-  )}`;
+  return `data:${mimeType};base64,${buffer.toString("base64")}`;
 }
 
-function escapeXml(
-  value: string,
-): string {
+function escapeXml(value: string): string {
   return value
-    .replace(
-      /&/g,
-      '&amp;',
-    )
-    .replace(
-      /</g,
-      '&lt;',
-    )
-    .replace(
-      />/g,
-      '&gt;',
-    )
-    .replace(
-      /"/g,
-      '&quot;',
-    )
-    .replace(
-      /'/g,
-      '&apos;',
-    );
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
 }
 
-function getRequestedSide(
-  request: NextRequest,
-): CardSide {
-  const requestedSide =
-    request.nextUrl.searchParams.get(
-      'side',
-    );
+function getRequestedSide(request: NextRequest): CardSide {
+  const requestedSide = request.nextUrl.searchParams.get("side");
 
-  if (
-    requestedSide ===
-    'cover'
-  ) {
-    return 'cover';
+  if (requestedSide === "cover") {
+    return "cover";
   }
 
-  if (
-    requestedSide ===
-    'inside-photo'
-  ) {
-    return 'inside-photo';
+  if (requestedSide === "inside-photo") {
+    return "inside-photo";
   }
 
-  if (
-    requestedSide ===
-    'complete'
-  ) {
-    return 'complete';
+  if (requestedSide === "complete") {
+    return "complete";
   }
 
-  return 'inside';
+  return "inside";
 }
 
 function createSvgResponse(
@@ -210,64 +105,40 @@ function createSvgResponse(
   filename: string,
   shouldDownload: boolean,
 ): Response {
-  return new Response(
-    svg,
-    {
-      status:
-        200,
+  return new Response(svg, {
+    status: 200,
 
-      headers: {
-        'Content-Type':
-          'image/svg+xml; charset=utf-8',
+    headers: {
+      "Content-Type": "image/svg+xml; charset=utf-8",
 
-        'Content-Disposition':
-          shouldDownload
-            ? `attachment; filename="${filename}"`
-            : `inline; filename="${filename}"`,
+      "Content-Disposition": shouldDownload
+        ? `attachment; filename="${filename}"`
+        : `inline; filename="${filename}"`,
 
-        'Cache-Control':
-          'private, no-store, max-age=0',
+      "Cache-Control": "private, no-store, max-age=0",
 
-        'X-Content-Type-Options':
-          'nosniff',
+      "X-Content-Type-Options": "nosniff",
 
-        'Content-Security-Policy':
-          "default-src 'none'; img-src data:; style-src 'unsafe-inline'",
+      "Content-Security-Policy":
+        "default-src 'none'; img-src data:; style-src 'unsafe-inline'",
 
-        'Referrer-Policy':
-          'no-referrer',
-      },
+      "Referrer-Policy": "no-referrer",
     },
-  );
+  });
 }
 
-function getCardDimensions(
-  card:
-    (typeof cardOptions)[number],
-): {
+function getCardDimensions(card: (typeof cardOptions)[number]): {
   width: number;
   height: number;
 } {
-  const productionProfile =
-    getCardProductionProfile(
-      card.id,
-    );
+  const productionProfile = getCardProductionProfile(card.id);
 
   return {
-    width:
-      productionProfile
-        ?.digital.width ??
-      1200,
+    width: productionProfile?.digital.width ?? 1200,
 
     height:
-      productionProfile
-        ?.digital.height ??
-      (
-        card.orientation ===
-          'portrait'
-          ? 1464
-          : 968
-      ),
+      productionProfile?.digital.height ??
+      (card.orientation === "portrait" ? 1464 : 968),
   };
 }
 
@@ -286,136 +157,49 @@ function renderCompleteCardSvg({
   insidePhotoDataUrl: string;
   insideMessageDataUrl: string;
 }): string {
-  const outerPadding =
-    Math.max(
-      60,
-      Math.round(
-        width *
-          0.06,
-      ),
-    );
+  const outerPadding = Math.max(60, Math.round(width * 0.06));
 
-  const panelGap =
-    Math.max(
-      36,
-      Math.round(
-        width *
-          0.035,
-      ),
-    );
+  const panelGap = Math.max(36, Math.round(width * 0.035));
 
-  const headingHeight =
-    Math.max(
-      150,
-      Math.round(
-        height *
-          0.12,
-      ),
-    );
+  const headingHeight = Math.max(150, Math.round(height * 0.12));
 
-  const footerHeight =
-    Math.max(
-      95,
-      Math.round(
-        height *
-          0.075,
-      ),
-    );
+  const footerHeight = Math.max(95, Math.round(height * 0.075));
 
-  const panelWidth =
-    width;
+  const panelWidth = width;
 
-  const panelHeight =
-    height;
+  const panelHeight = height;
 
-  const totalWidth =
-    outerPadding *
-      2 +
-    panelWidth *
-      3 +
-    panelGap *
-      2;
+  const totalWidth = outerPadding * 2 + panelWidth * 3 + panelGap * 2;
 
   const totalHeight =
-    outerPadding *
-      2 +
-    headingHeight +
-    panelHeight +
-    footerHeight;
+    outerPadding * 2 + headingHeight + panelHeight + footerHeight;
 
-  const panelY =
-    outerPadding +
-    headingHeight;
+  const panelY = outerPadding + headingHeight;
 
-  const coverX =
-    outerPadding;
+  const coverX = outerPadding;
 
-  const insidePhotoX =
-    coverX +
-    panelWidth +
-    panelGap;
+  const insidePhotoX = coverX + panelWidth + panelGap;
 
-  const insideMessageX =
-    insidePhotoX +
-    panelWidth +
-    panelGap;
+  const insideMessageX = insidePhotoX + panelWidth + panelGap;
 
-  const headingY =
-    outerPadding +
-    headingHeight *
-      0.53;
+  const headingY = outerPadding + headingHeight * 0.53;
 
-  const footerY =
-    panelY +
-    panelHeight +
-    footerHeight *
-      0.7;
+  const footerY = panelY + panelHeight + footerHeight * 0.7;
 
-  const headingFontSize =
-    Math.max(
-      48,
-      Math.round(
-        width *
-          0.06,
-      ),
-    );
+  const headingFontSize = Math.max(48, Math.round(width * 0.06));
 
-  const labelFontSize =
-    Math.max(
-      25,
-      Math.round(
-        width *
-          0.024,
-      ),
-    );
+  const labelFontSize = Math.max(25, Math.round(width * 0.024));
 
-  const footerFontSize =
-    Math.max(
-      22,
-      Math.round(
-        width *
-          0.021,
-      ),
-    );
+  const footerFontSize = Math.max(22, Math.round(width * 0.021));
 
-  const panelRadius =
-    Math.max(
-      24,
-      Math.round(
-        width *
-          0.028,
-      ),
-    );
+  const panelRadius = Math.max(24, Math.round(width * 0.028));
 
-  const safeTitle =
-    escapeXml(
-      cardTitle,
-    );
+  const safeTitle = escapeXml(cardTitle);
 
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
 
-    '<svg',
+    "<svg",
 
     ' xmlns="http://www.w3.org/2000/svg"',
 
@@ -429,17 +213,17 @@ function renderCompleteCardSvg({
 
     ' aria-labelledby="complete-card-title"',
 
-    '>',
+    ">",
 
     '<title id="complete-card-title">',
 
     safeTitle,
 
-    '</title>',
+    "</title>",
 
-    '<defs>',
+    "<defs>",
 
-    '<filter',
+    "<filter",
 
     ' id="complete-panel-shadow"',
 
@@ -451,9 +235,9 @@ function renderCompleteCardSvg({
 
     ' height="150%"',
 
-    '>',
+    ">",
 
-    '<feDropShadow',
+    "<feDropShadow",
 
     ' dx="0"',
 
@@ -465,11 +249,11 @@ function renderCompleteCardSvg({
 
     ' flood-opacity=".18"',
 
-    '/>',
+    "/>",
 
-    '</filter>',
+    "</filter>",
 
-    '<linearGradient',
+    "<linearGradient",
 
     ' id="complete-background"',
 
@@ -481,35 +265,35 @@ function renderCompleteCardSvg({
 
     ' y2="1"',
 
-    '>',
+    ">",
 
-    '<stop',
+    "<stop",
 
     ' offset="0%"',
 
     ' stop-color="#fffaf0"',
 
-    '/>',
+    "/>",
 
-    '<stop',
+    "<stop",
 
     ' offset="52%"',
 
     ' stop-color="#f4eddf"',
 
-    '/>',
+    "/>",
 
-    '<stop',
+    "<stop",
 
     ' offset="100%"',
 
     ' stop-color="#e6d8bd"',
 
-    '/>',
+    "/>",
 
-    '</linearGradient>',
+    "</linearGradient>",
 
-    '<pattern',
+    "<pattern",
 
     ' id="complete-background-pattern"',
 
@@ -521,9 +305,9 @@ function renderCompleteCardSvg({
 
     ' patternTransform="rotate(30)"',
 
-    '>',
+    ">",
 
-    '<path',
+    "<path",
 
     ' d="M0 55h110M55 0v110"',
 
@@ -533,13 +317,13 @@ function renderCompleteCardSvg({
 
     ' stroke-width="3"',
 
-    '/>',
+    "/>",
 
-    '</pattern>',
+    "</pattern>",
 
-    '</defs>',
+    "</defs>",
 
-    '<rect',
+    "<rect",
 
     ` width="${totalWidth}"`,
 
@@ -547,9 +331,9 @@ function renderCompleteCardSvg({
 
     ' fill="url(#complete-background)"',
 
-    '/>',
+    "/>",
 
-    '<rect',
+    "<rect",
 
     ` width="${totalWidth}"`,
 
@@ -557,14 +341,11 @@ function renderCompleteCardSvg({
 
     ' fill="url(#complete-background-pattern)"',
 
-    '/>',
+    "/>",
 
-    '<text',
+    "<text",
 
-    ` x="${
-      totalWidth /
-      2
-    }"`,
+    ` x="${totalWidth / 2}"`,
 
     ` y="${headingY}"`,
 
@@ -580,24 +361,17 @@ function renderCompleteCardSvg({
 
     ' font-weight="400"',
 
-    '>',
+    ">",
 
     safeTitle,
 
-    '</text>',
+    "</text>",
 
-    '<text',
+    "<text",
 
-    ` x="${
-      coverX +
-      panelWidth /
-        2
-    }"`,
+    ` x="${coverX + panelWidth / 2}"`,
 
-    ` y="${
-      panelY -
-      labelFontSize
-    }"`,
+    ` y="${panelY - labelFontSize}"`,
 
     ' text-anchor="middle"',
 
@@ -611,24 +385,17 @@ function renderCompleteCardSvg({
 
     ' letter-spacing="4"',
 
-    '>',
+    ">",
 
-    'COVER',
+    "COVER",
 
-    '</text>',
+    "</text>",
 
-    '<text',
+    "<text",
 
-    ` x="${
-      insidePhotoX +
-      panelWidth /
-        2
-    }"`,
+    ` x="${insidePhotoX + panelWidth / 2}"`,
 
-    ` y="${
-      panelY -
-      labelFontSize
-    }"`,
+    ` y="${panelY - labelFontSize}"`,
 
     ' text-anchor="middle"',
 
@@ -642,24 +409,17 @@ function renderCompleteCardSvg({
 
     ' letter-spacing="4"',
 
-    '>',
+    ">",
 
-    'INSIDE',
+    "INSIDE",
 
-    '</text>',
+    "</text>",
 
-    '<text',
+    "<text",
 
-    ` x="${
-      insideMessageX +
-      panelWidth /
-        2
-    }"`,
+    ` x="${insideMessageX + panelWidth / 2}"`,
 
-    ` y="${
-      panelY -
-      labelFontSize
-    }"`,
+    ` y="${panelY - labelFontSize}"`,
 
     ' text-anchor="middle"',
 
@@ -673,19 +433,19 @@ function renderCompleteCardSvg({
 
     ' letter-spacing="4"',
 
-    '>',
+    ">",
 
-    'MESSAGE',
+    "MESSAGE",
 
-    '</text>',
+    "</text>",
 
-    '<g',
+    "<g",
 
     ' filter="url(#complete-panel-shadow)"',
 
-    '>',
+    ">",
 
-    '<rect',
+    "<rect",
 
     ` x="${coverX}"`,
 
@@ -703,7 +463,7 @@ function renderCompleteCardSvg({
 
     ' stroke-width="14"',
 
-    '/>',
+    "/>",
 
     /*
      * Use meet instead of slice.
@@ -711,11 +471,9 @@ function renderCompleteCardSvg({
      * This preserves the complete original cover
      * without cropping the bottom ornament or text.
      */
-    '<image',
+    "<image",
 
-    ` href="${escapeXml(
-      coverDataUrl,
-    )}"`,
+    ` href="${escapeXml(coverDataUrl)}"`,
 
     ` x="${coverX}"`,
 
@@ -727,17 +485,17 @@ function renderCompleteCardSvg({
 
     ' preserveAspectRatio="xMidYMid meet"',
 
-    '/>',
+    "/>",
 
-    '</g>',
+    "</g>",
 
-    '<g',
+    "<g",
 
     ' filter="url(#complete-panel-shadow)"',
 
-    '>',
+    ">",
 
-    '<rect',
+    "<rect",
 
     ` x="${insidePhotoX}"`,
 
@@ -755,13 +513,11 @@ function renderCompleteCardSvg({
 
     ' stroke-width="14"',
 
-    '/>',
+    "/>",
 
-    '<image',
+    "<image",
 
-    ` href="${escapeXml(
-      insidePhotoDataUrl,
-    )}"`,
+    ` href="${escapeXml(insidePhotoDataUrl)}"`,
 
     ` x="${insidePhotoX}"`,
 
@@ -773,17 +529,17 @@ function renderCompleteCardSvg({
 
     ' preserveAspectRatio="xMidYMid meet"',
 
-    '/>',
+    "/>",
 
-    '</g>',
+    "</g>",
 
-    '<g',
+    "<g",
 
     ' filter="url(#complete-panel-shadow)"',
 
-    '>',
+    ">",
 
-    '<rect',
+    "<rect",
 
     ` x="${insideMessageX}"`,
 
@@ -801,13 +557,11 @@ function renderCompleteCardSvg({
 
     ' stroke-width="14"',
 
-    '/>',
+    "/>",
 
-    '<image',
+    "<image",
 
-    ` href="${escapeXml(
-      insideMessageDataUrl,
-    )}"`,
+    ` href="${escapeXml(insideMessageDataUrl)}"`,
 
     ` x="${insideMessageX}"`,
 
@@ -819,16 +573,13 @@ function renderCompleteCardSvg({
 
     ' preserveAspectRatio="xMidYMid meet"',
 
-    '/>',
+    "/>",
 
-    '</g>',
+    "</g>",
 
-    '<text',
+    "<text",
 
-    ` x="${
-      totalWidth /
-      2
-    }"`,
+    ` x="${totalWidth / 2}"`,
 
     ` y="${footerY}"`,
 
@@ -844,14 +595,14 @@ function renderCompleteCardSvg({
 
     ' letter-spacing="2"',
 
-    '>',
+    ">",
 
-    'Created with HadiyadPay',
+    "Created with My Hadiyad",
 
-    '</text>',
+    "</text>",
 
-    '</svg>',
-  ].join('');
+    "</svg>",
+  ].join("");
 }
 
 export async function GET(
@@ -862,51 +613,28 @@ export async function GET(
     }>;
   },
 ) {
-  const {
-    token,
-  } =
-    await context.params;
+  const { token } = await context.params;
 
-  let sharedOrder:
-    Awaited<
-      ReturnType<
-        typeof getOrderForShareToken
-      >
-    >;
+  let sharedOrder: Awaited<ReturnType<typeof getOrderForShareToken>>;
 
   try {
-    sharedOrder =
-      await getOrderForShareToken(
-        token,
-      );
+    sharedOrder = await getOrderForShareToken(token);
   } catch (error) {
-    console.error(
-      'Unable to load shared card delivery',
-      {
-        errorType:
-          error instanceof Error
-            ? error.name
-            : 'unknown',
+    console.error("Unable to load shared card delivery", {
+      errorType: error instanceof Error ? error.name : "unknown",
 
-        errorMessage:
-          error instanceof Error
-            ? error.message
-            : 'Unknown error',
-      },
-    );
+      errorMessage: error instanceof Error ? error.message : "Unknown error",
+    });
 
     return NextResponse.json(
       {
-        error:
-          'The card is temporarily unavailable',
+        error: "The card is temporarily unavailable",
       },
       {
-        status:
-          503,
+        status: 503,
 
         headers: {
-          'Cache-Control':
-            'no-store',
+          "Cache-Control": "no-store",
         },
       },
     );
@@ -915,343 +643,206 @@ export async function GET(
   if (!sharedOrder) {
     return NextResponse.json(
       {
-        error:
-          'This card link is unavailable',
+        error: "This card link is unavailable",
       },
       {
-        status:
-          404,
+        status: 404,
 
         headers: {
-          'Cache-Control':
-            'no-store',
+          "Cache-Control": "no-store",
         },
       },
     );
   }
 
-  const card =
-    cardOptions.find(
-      (
-        option,
-      ) =>
-        option.id ===
-        sharedOrder.card_id,
-    );
+  const card = cardOptions.find((option) => option.id === sharedOrder.card_id);
 
   if (!card) {
-    console.error(
-      'Shared card references an unknown card',
-      {
-        shareId:
-          sharedOrder.share_id,
+    console.error("Shared card references an unknown card", {
+      shareId: sharedOrder.share_id,
 
-        cardId:
-          sharedOrder.card_id,
-      },
-    );
+      cardId: sharedOrder.card_id,
+    });
 
     return NextResponse.json(
       {
-        error:
-          'The card cannot be displayed',
+        error: "The card cannot be displayed",
       },
       {
-        status:
-          500,
+        status: 500,
 
         headers: {
-          'Cache-Control':
-            'no-store',
+          "Cache-Control": "no-store",
         },
       },
     );
   }
 
-  if (
-    card.artwork.type !==
-    'local-image'
-  ) {
+  if (card.artwork.type !== "local-image") {
     return NextResponse.json(
       {
-        error:
-          'The card artwork is unavailable',
+        error: "The card artwork is unavailable",
       },
       {
-        status:
-          500,
+        status: 500,
 
         headers: {
-          'Cache-Control':
-            'no-store',
+          "Cache-Control": "no-store",
         },
       },
     );
   }
 
-  const artworkSource =
-    getCardArtworkSource(
-      card.artwork,
-      sharedOrder.language,
-    );
+  const artworkSource = getCardArtworkSource(
+    card.artwork,
+    sharedOrder.language,
+  );
 
   if (!artworkSource) {
     return NextResponse.json(
       {
-        error:
-          'The card artwork is unavailable',
+        error: "The card artwork is unavailable",
       },
       {
-        status:
-          500,
+        status: 500,
 
         headers: {
-          'Cache-Control':
-            'no-store',
+          "Cache-Control": "no-store",
         },
       },
     );
   }
 
-  const requestedSide =
-    getRequestedSide(
-      request,
-    );
+  const requestedSide = getRequestedSide(request);
 
   try {
-    const artworkPath =
-      join(
-        process.cwd(),
-        'public',
-        artworkSource.slice(
-          1,
-        ),
-      );
+    const artworkPath = join(process.cwd(), "public", artworkSource.slice(1));
 
-    const artworkBuffer =
-      await readFile(
-        artworkPath,
-      );
+    const artworkBuffer = await readFile(artworkPath);
 
-    const artworkMimeType =
-      getArtworkMimeType(
-        artworkSource,
-      );
+    const artworkMimeType = getArtworkMimeType(artworkSource);
 
-    const artworkDataUrl =
-      createDataUrl(
-        artworkMimeType,
-        artworkBuffer,
-      );
+    const artworkDataUrl = createDataUrl(artworkMimeType, artworkBuffer);
 
-    const shouldDownload =
-      request.nextUrl.searchParams.get(
-        'download',
-      ) ===
-      '1';
+    const shouldDownload = request.nextUrl.searchParams.get("download") === "1";
 
-    if (
-      requestedSide ===
-      'cover'
-    ) {
-      const artworkExtension =
-        getArtworkExtension(
-          artworkSource,
-        );
+    if (requestedSide === "cover") {
+      const artworkExtension = getArtworkExtension(artworkSource);
 
-      const filename =
-        `${card.slug}-hadiyadpay-cover.${artworkExtension}`;
+      const filename = `${card.slug}-hadiyadpay-cover.${artworkExtension}`;
 
-      return new Response(
-        artworkBuffer,
-        {
-          status:
-            200,
+      return new Response(artworkBuffer, {
+        status: 200,
 
-          headers: {
-            'Content-Type':
-              artworkMimeType,
+        headers: {
+          "Content-Type": artworkMimeType,
 
-            'Content-Disposition':
-              shouldDownload
-                ? `attachment; filename="${filename}"`
-                : `inline; filename="${filename}"`,
+          "Content-Disposition": shouldDownload
+            ? `attachment; filename="${filename}"`
+            : `inline; filename="${filename}"`,
 
-            'Cache-Control':
-              'private, no-store, max-age=0',
+          "Cache-Control": "private, no-store, max-age=0",
 
-            'X-Content-Type-Options':
-              'nosniff',
+          "X-Content-Type-Options": "nosniff",
 
-            'Referrer-Policy':
-              'no-referrer',
-          },
+          "Referrer-Policy": "no-referrer",
         },
-      );
+      });
     }
 
-    const hasInsidePhoto =
-      sharedOrder.photo_inside !==
-      null;
+    const hasInsidePhoto = sharedOrder.photo_inside !== null;
 
-    const draft =
-      parseOrderDraft(
-        sharedOrder.customization,
-        card,
-        sharedOrder.language,
-        false,
-        hasInsidePhoto,
-        false,
-      );
+    const draft = parseOrderDraft(
+      sharedOrder.customization,
+      card,
+      sharedOrder.language,
+      false,
+      hasInsidePhoto,
+      false,
+    );
 
     const insidePhotoDataUrl =
-      sharedOrder.photo_inside &&
-      sharedOrder.photo_inside_mime
-        ? createDataUrl(
-            sharedOrder.photo_inside_mime,
-            sharedOrder.photo_inside,
-          )
+      sharedOrder.photo_inside && sharedOrder.photo_inside_mime
+        ? createDataUrl(sharedOrder.photo_inside_mime, sharedOrder.photo_inside)
         : undefined;
 
-    const insidePhotoSvg =
-      renderInsidePhotoSvg(
-        card,
-        sharedOrder.language,
-        draft.inside,
-        insidePhotoDataUrl,
-      );
+    const insidePhotoSvg = renderInsidePhotoSvg(
+      card,
+      sharedOrder.language,
+      draft.inside,
+      insidePhotoDataUrl,
+    );
 
-    if (
-      requestedSide ===
-      'inside-photo'
-    ) {
-      const filename =
-        `${card.slug}-hadiyadpay-inside-photo.svg`;
+    if (requestedSide === "inside-photo") {
+      const filename = `${card.slug}-hadiyadpay-inside-photo.svg`;
 
-      return createSvgResponse(
-        insidePhotoSvg,
-        filename,
-        shouldDownload,
-      );
+      return createSvgResponse(insidePhotoSvg, filename, shouldDownload);
     }
 
-    const insideMessageSvg =
-      renderCardSvg(
-        card,
-        sharedOrder.language,
-        'inside',
-        draft.inside,
-        artworkDataUrl,
-        undefined,
-      );
+    const insideMessageSvg = renderCardSvg(
+      card,
+      sharedOrder.language,
+      "inside",
+      draft.inside,
+      artworkDataUrl,
+      undefined,
+    );
 
-    if (
-      requestedSide ===
-      'inside'
-    ) {
-      const filename =
-        `${card.slug}-hadiyadpay-inside.svg`;
+    if (requestedSide === "inside") {
+      const filename = `${card.slug}-hadiyadpay-inside.svg`;
 
-      return createSvgResponse(
-        insideMessageSvg,
-        filename,
-        shouldDownload,
-      );
+      return createSvgResponse(insideMessageSvg, filename, shouldDownload);
     }
 
-    const {
+    const { width, height } = getCardDimensions(card);
+
+    const completeSvg = renderCompleteCardSvg({
+      cardTitle: card.title[sharedOrder.language],
+
       width,
+
       height,
-    } =
-      getCardDimensions(
-        card,
-      );
 
-    const completeSvg =
-      renderCompleteCardSvg(
-        {
-          cardTitle:
-            card.title[
-              sharedOrder.language
-            ],
+      coverDataUrl: artworkDataUrl,
 
-          width,
+      insidePhotoDataUrl: createDataUrl("image/svg+xml", insidePhotoSvg),
 
-          height,
+      insideMessageDataUrl: createDataUrl("image/svg+xml", insideMessageSvg),
+    });
 
-          coverDataUrl:
-            artworkDataUrl,
+    const filename = `${card.slug}-complete-hadiyadpay-card.svg`;
 
-          insidePhotoDataUrl:
-            createDataUrl(
-              'image/svg+xml',
-              insidePhotoSvg,
-            ),
-
-          insideMessageDataUrl:
-            createDataUrl(
-              'image/svg+xml',
-              insideMessageSvg,
-            ),
-        },
-      );
-
-    const filename =
-      `${card.slug}-complete-hadiyadpay-card.svg`;
-
-    return createSvgResponse(
-      completeSvg,
-      filename,
-      shouldDownload,
-    );
+    return createSvgResponse(completeSvg, filename, shouldDownload);
   } catch (error) {
-    console.error(
-      'Unable to render shared card',
-      {
-        shareId:
-          sharedOrder.share_id,
+    console.error("Unable to render shared card", {
+      shareId: sharedOrder.share_id,
 
-        orderId:
-          sharedOrder.order_id,
+      orderId: sharedOrder.order_id,
 
-        cardId:
-          sharedOrder.card_id,
+      cardId: sharedOrder.card_id,
 
-        language:
-          sharedOrder.language,
+      language: sharedOrder.language,
 
-        artworkSource,
+      artworkSource,
 
-        requestedSide,
+      requestedSide,
 
-        hasInsidePhoto:
-          sharedOrder.photo_inside !==
-          null,
+      hasInsidePhoto: sharedOrder.photo_inside !== null,
 
-        errorType:
-          error instanceof Error
-            ? error.name
-            : 'unknown',
+      errorType: error instanceof Error ? error.name : "unknown",
 
-        errorMessage:
-          error instanceof Error
-            ? error.message
-            : 'Unknown error',
-      },
-    );
+      errorMessage: error instanceof Error ? error.message : "Unknown error",
+    });
 
     return NextResponse.json(
       {
-        error:
-          'The card could not be prepared',
+        error: "The card could not be prepared",
       },
       {
-        status:
-          500,
+        status: 500,
 
         headers: {
-          'Cache-Control':
-            'no-store',
+          "Cache-Control": "no-store",
         },
       },
     );

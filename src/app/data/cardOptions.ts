@@ -1619,9 +1619,9 @@ export const cardOptions: CardOption[] = [
     },
 
     defaultSender: {
-      so: 'HadiyadPay',
-      en: 'HadiyadPay',
-      nl: 'HadiyadPay',
+      so: 'My Hadiyad',
+      en: 'My Hadiyad',
+      nl: 'My Hadiyad',
     },
 
     defaultMessage: {
@@ -1711,9 +1711,9 @@ export const cardOptions: CardOption[] = [
     },
 
     defaultSender: {
-      so: 'HadiyadPay',
-      en: 'HadiyadPay',
-      nl: 'HadiyadPay',
+      so: 'My Hadiyad',
+      en: 'My Hadiyad',
+      nl: 'My Hadiyad',
     },
 
     defaultMessage: {
@@ -1910,6 +1910,7 @@ export const cardOptions: CardOption[] = [
     },
   },
 ];
+
 
 
 

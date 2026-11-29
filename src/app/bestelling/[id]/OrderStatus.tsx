@@ -1,34 +1,17 @@
-'use client';
+"use client";
 
-import Image from 'next/image';
-import Link from 'next/link';
-import {
-  useCallback,
-  useEffect,
-  useState,
-} from 'react';
+import Image from "next/image";
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
 
-import type { CardLanguage } from '../../../lib/card-types';
+import type { CardLanguage } from "../../../lib/card-types";
 
-type OrderStatusValue =
-  | 'pending'
-  | 'paid'
-  | 'failed'
-  | 'expired'
-  | 'canceled';
+type OrderStatusValue = "pending" | "paid" | "failed" | "expired" | "canceled";
 
-type StatusResult =
-  | OrderStatusValue
-  | 'error';
+type StatusResult = OrderStatusValue | "error";
 
 type CardActionState =
-  | 'idle'
-  | 'sharing'
-  | 'saving'
-  | 'shared'
-  | 'saved'
-  | 'copied'
-  | 'error';
+  "idle" | "sharing" | "saving" | "shared" | "saved" | "copied" | "error";
 
 interface CardFile {
   blob: Blob;
@@ -39,295 +22,185 @@ interface ShareResult {
   shareUrl: string;
 }
 
-function isOrderStatus(
-  value: unknown,
-): value is OrderStatusValue {
+function isOrderStatus(value: unknown): value is OrderStatusValue {
   return (
-    value === 'pending' ||
-    value === 'paid' ||
-    value === 'failed' ||
-    value === 'expired' ||
-    value === 'canceled'
+    value === "pending" ||
+    value === "paid" ||
+    value === "failed" ||
+    value === "expired" ||
+    value === "canceled"
   );
 }
 
-function isShareResult(
-  value: unknown,
-): value is ShareResult {
+function isShareResult(value: unknown): value is ShareResult {
   return (
-    typeof value === 'object' &&
+    typeof value === "object" &&
     value !== null &&
-    'shareUrl' in value &&
-    typeof value.shareUrl === 'string'
+    "shareUrl" in value &&
+    typeof value.shareUrl === "string"
   );
 }
 
 const copy = {
   so: {
-    brandLabel: 'Kaar dijitaal ah',
-    loadingTitle:
-      'Waxaan hubinaynaa dalabkaaga',
-    loading:
-      'Xaqiijintu waxay qaadan kartaa dhowr ilbiriqsi.',
-    pendingTitle:
-      'Waxaan sugaynaa xaqiijinta',
+    brandLabel: "Kaar dijitaal ah",
+    loadingTitle: "Waxaan hubinaynaa dalabkaaga",
+    loading: "Xaqiijintu waxay qaadan kartaa dhowr ilbiriqsi.",
+    pendingTitle: "Waxaan sugaynaa xaqiijinta",
     pending:
-      'Lacag-bixinta wali waa la xaqiijinayaa. Boggan si toos ah ayuu u cusboonaysiinayaa.',
-    canceledTitle:
-      'Lacag-bixinta waa la joojiyey',
+      "Lacag-bixinta wali waa la xaqiijinayaa. Boggan si toos ah ayuu u cusboonaysiinayaa.",
+    canceledTitle: "Lacag-bixinta waa la joojiyey",
     canceled:
-      'Kaarkaagu wali waa kaydsan yahay. Waxaad dib ugu noqon kartaa kaararka.',
-    paidTitle:
-      'Kaarkaagu waa diyaar',
-    paid:
-      'Lacag-bixinta waa la xaqiijiyey. Kaarkaaga gaarka ah waa diyaar inaad la wadaagto.',
-    failedTitle:
-      'Lacag-bixintu ma dhammaan',
+      "Kaarkaagu wali waa kaydsan yahay. Waxaad dib ugu noqon kartaa kaararka.",
+    paidTitle: "Kaarkaagu waa diyaar",
+    paid: "Lacag-bixinta waa la xaqiijiyey. Kaarkaaga gaarka ah waa diyaar inaad la wadaagto.",
+    failedTitle: "Lacag-bixintu ma dhammaan",
     failed:
-      'Dalabka lama dhammaystirin. Waxaad dib ugu noqon kartaa kaararka oo mar kale isku dayi kartaa.',
-    expiredTitle:
-      'Fadhigu wuu dhammaaday',
+      "Dalabka lama dhammaystirin. Waxaad dib ugu noqon kartaa kaararka oo mar kale isku dayi kartaa.",
+    expiredTitle: "Fadhigu wuu dhammaaday",
     expired:
-      'Fadhiga lacag-bixintu wuu dhammaaday. Kaarkaaga mar kale ka fur ururinta.',
-    errorTitle:
-      'Dalabka lama xaqiijin',
+      "Fadhiga lacag-bixintu wuu dhammaaday. Kaarkaaga mar kale ka fur ururinta.",
+    errorTitle: "Dalabka lama xaqiijin",
     error:
-      'Xaqiijinta wali lama heli karo. Sug dhowr ilbiriqsi ka dibna mar kale isku day.',
-    retry:
-      'Mar kale hubi',
-    share:
-      'La wadaag kaarka',
-    save:
-      'Kaydi kaarka',
-    preparingShare:
-      'Linkiga gaarka ah ayaa la diyaarinayaa…',
-    preparingSave:
-      'Kaarka ayaa la kaydinayaa…',
-    shared:
-      'Linkiga Hadiyadda waa la wadaagay.',
-    copied:
-      'Linkiga Hadiyadda waa la koobiyey.',
-    saved:
-      'Kaarka waxaa lagu kaydiyey qalabkaaga.',
-    actionError:
-      'Ficilka lama dhamaystiri karin. Mar kale isku day.',
-    shareTitle:
-      'Hadiyad gaar ah ayaa kuu diyaar ah ✨',
-    shareText:
-      'Waxaan kuu soo dirayaa Hadiyad gaar ah. Fur kaarkaaga halkan:',
-    catalog:
-      'Ku noqo kaararka',
+      "Xaqiijinta wali lama heli karo. Sug dhowr ilbiriqsi ka dibna mar kale isku day.",
+    retry: "Mar kale hubi",
+    share: "La wadaag kaarka",
+    save: "Kaydi kaarka",
+    preparingShare: "Linkiga gaarka ah ayaa la diyaarinayaa…",
+    preparingSave: "Kaarka ayaa la kaydinayaa…",
+    shared: "Linkiga Hadiyadda waa la wadaagay.",
+    copied: "Linkiga Hadiyadda waa la koobiyey.",
+    saved: "Kaarka waxaa lagu kaydiyey qalabkaaga.",
+    actionError: "Ficilka lama dhamaystiri karin. Mar kale isku day.",
+    shareTitle: "Hadiyad gaar ah ayaa kuu diyaar ah ✨",
+    shareText: "Waxaan kuu soo dirayaa Hadiyad gaar ah. Fur kaarkaaga halkan:",
+    catalog: "Ku noqo kaararka",
   },
 
   en: {
-    brandLabel:
-      'Digital card',
-    loadingTitle:
-      'We are checking your order',
-    loading:
-      'Confirmation can take a few seconds.',
-    pendingTitle:
-      'Waiting for confirmation',
+    brandLabel: "Digital card",
+    loadingTitle: "We are checking your order",
+    loading: "Confirmation can take a few seconds.",
+    pendingTitle: "Waiting for confirmation",
     pending:
-      'Your payment is still being confirmed. This page refreshes automatically.',
-    canceledTitle:
-      'Payment was cancelled',
+      "Your payment is still being confirmed. This page refreshes automatically.",
+    canceledTitle: "Payment was cancelled",
     canceled:
-      'Your card is still saved. You can return to the collection whenever you are ready.',
-    paidTitle:
-      'Your card is ready',
-    paid:
-      'Payment is confirmed. Your personal card is ready to share.',
-    failedTitle:
-      'Payment was not completed',
+      "Your card is still saved. You can return to the collection whenever you are ready.",
+    paidTitle: "Your card is ready",
+    paid: "Payment is confirmed. Your personal card is ready to share.",
+    failedTitle: "Payment was not completed",
     failed:
-      'The order was not completed. Return to the collection and try again when you are ready.',
-    expiredTitle:
-      'The session has expired',
+      "The order was not completed. Return to the collection and try again when you are ready.",
+    expiredTitle: "The session has expired",
     expired:
-      'The payment session expired. Open your card again from the collection.',
-    errorTitle:
-      'We could not confirm your order',
+      "The payment session expired. Open your card again from the collection.",
+    errorTitle: "We could not confirm your order",
     error:
-      'Confirmation is not available yet. Wait a few seconds and try again.',
-    retry:
-      'Check again',
-    share:
-      'Share card',
-    save:
-      'Save card',
-    preparingShare:
-      'Preparing your private Hadiyad link…',
-    preparingSave:
-      'Saving your card…',
-    shared:
-      'Your Hadiyad link was shared.',
-    copied:
-      'Your Hadiyad link was copied.',
-    saved:
-      'Your card was saved to your device.',
-    actionError:
-      'The action could not be completed. Please try again.',
-    shareTitle:
-      'A special Hadiyad is waiting for you ✨',
-    shareText:
-      'I sent you a personal Hadiyad. Open your card here:',
-    catalog:
-      'Back to the cards',
+      "Confirmation is not available yet. Wait a few seconds and try again.",
+    retry: "Check again",
+    share: "Share card",
+    save: "Save card",
+    preparingShare: "Preparing your private Hadiyad link…",
+    preparingSave: "Saving your card…",
+    shared: "Your Hadiyad link was shared.",
+    copied: "Your Hadiyad link was copied.",
+    saved: "Your card was saved to your device.",
+    actionError: "The action could not be completed. Please try again.",
+    shareTitle: "A special Hadiyad is waiting for you ✨",
+    shareText: "I sent you a personal Hadiyad. Open your card here:",
+    catalog: "Back to the cards",
   },
 
   nl: {
-    brandLabel:
-      'Digitale kaart',
-    loadingTitle:
-      'We controleren je bestelling',
-    loading:
-      'De bevestiging kan enkele seconden duren.',
-    pendingTitle:
-      'We wachten op bevestiging',
+    brandLabel: "Digitale kaart",
+    loadingTitle: "We controleren je bestelling",
+    loading: "De bevestiging kan enkele seconden duren.",
+    pendingTitle: "We wachten op bevestiging",
     pending:
-      'Je betaling wordt nog bevestigd. Deze pagina wordt automatisch bijgewerkt.',
-    canceledTitle:
-      'De betaling is geannuleerd',
+      "Je betaling wordt nog bevestigd. Deze pagina wordt automatisch bijgewerkt.",
+    canceledTitle: "De betaling is geannuleerd",
     canceled:
-      'Je kaart is nog bewaard. Je kunt teruggaan naar de collectie wanneer je er klaar voor bent.',
-    paidTitle:
-      'Je kaart is klaar',
-    paid:
-      'De betaling is bevestigd. Je persoonlijke kaart staat klaar om te delen.',
-    failedTitle:
-      'De betaling is niet voltooid',
+      "Je kaart is nog bewaard. Je kunt teruggaan naar de collectie wanneer je er klaar voor bent.",
+    paidTitle: "Je kaart is klaar",
+    paid: "De betaling is bevestigd. Je persoonlijke kaart staat klaar om te delen.",
+    failedTitle: "De betaling is niet voltooid",
     failed:
-      'De bestelling is niet afgerond. Ga terug naar de collectie en probeer het opnieuw wanneer je er klaar voor bent.',
-    expiredTitle:
-      'De sessie is verlopen',
+      "De bestelling is niet afgerond. Ga terug naar de collectie en probeer het opnieuw wanneer je er klaar voor bent.",
+    expiredTitle: "De sessie is verlopen",
     expired:
-      'De betaalsessie is verlopen. Open je kaart opnieuw vanuit de collectie.',
-    errorTitle:
-      'We konden je bestelling niet bevestigen',
+      "De betaalsessie is verlopen. Open je kaart opnieuw vanuit de collectie.",
+    errorTitle: "We konden je bestelling niet bevestigen",
     error:
-      'De bevestiging is nog niet beschikbaar. Wacht enkele seconden en probeer het opnieuw.',
-    retry:
-      'Opnieuw controleren',
-    share:
-      'Kaart delen',
-    save:
-      'Kaart bewaren',
-    preparingShare:
-      'Je persoonlijke Hadiyad-link wordt klaargemaakt…',
-    preparingSave:
-      'Je kaart wordt bewaard…',
-    shared:
-      'Je Hadiyad-link is gedeeld.',
-    copied:
-      'Je Hadiyad-link is gekopieerd.',
-    saved:
-      'Je kaart is op je apparaat bewaard.',
-    actionError:
-      'De actie kon niet worden voltooid. Probeer het opnieuw.',
-    shareTitle:
-      'Er staat een bijzondere Hadiyad voor je klaar ✨',
-    shareText:
-      'Ik heb een persoonlijke Hadiyad voor je. Open je kaart hier:',
-    catalog:
-      'Terug naar de kaarten',
+      "De bevestiging is nog niet beschikbaar. Wacht enkele seconden en probeer het opnieuw.",
+    retry: "Opnieuw controleren",
+    share: "Kaart delen",
+    save: "Kaart bewaren",
+    preparingShare: "Je persoonlijke Hadiyad-link wordt klaargemaakt…",
+    preparingSave: "Je kaart wordt bewaard…",
+    shared: "Je Hadiyad-link is gedeeld.",
+    copied: "Je Hadiyad-link is gekopieerd.",
+    saved: "Je kaart is op je apparaat bewaard.",
+    actionError: "De actie kon niet worden voltooid. Probeer het opnieuw.",
+    shareTitle: "Er staat een bijzondere Hadiyad voor je klaar ✨",
+    shareText: "Ik heb een persoonlijke Hadiyad voor je. Open je kaart hier:",
+    catalog: "Terug naar de kaarten",
   },
-} satisfies Record<
-  CardLanguage,
-  Record<string, string>
->;
+} satisfies Record<CardLanguage, Record<string, string>>;
 
-async function loadCardFile(
-  orderId: string,
-): Promise<CardFile> {
-  const response = await fetch(
-    `/api/orders/${orderId}/download`,
-    {
-      credentials: 'same-origin',
-      cache: 'no-store',
-    },
-  );
+async function loadCardFile(orderId: string): Promise<CardFile> {
+  const response = await fetch(`/api/orders/${orderId}/download`, {
+    credentials: "same-origin",
+    cache: "no-store",
+  });
 
   if (!response.ok) {
-    throw new Error(
-      'Card file could not be loaded',
-    );
+    throw new Error("Card file could not be loaded");
   }
 
-  const blob =
-    await response.blob();
+  const blob = await response.blob();
 
   return {
     blob,
-    filename:
-      'hadiyadpay-kaart.svg',
+    filename: "hadiyadpay-kaart.svg",
   };
 }
 
-async function createShareLink(
-  orderId: string,
-): Promise<string> {
-  const response = await fetch(
-    `/api/orders/${orderId}/share`,
-    {
-      method: 'POST',
-      credentials: 'same-origin',
-      cache: 'no-store',
-    },
-  );
+async function createShareLink(orderId: string): Promise<string> {
+  const response = await fetch(`/api/orders/${orderId}/share`, {
+    method: "POST",
+    credentials: "same-origin",
+    cache: "no-store",
+  });
 
-  const result: unknown =
-    await response
-      .json()
-      .catch(() => null);
+  const result: unknown = await response.json().catch(() => null);
 
-  if (
-    !response.ok ||
-    !isShareResult(result)
-  ) {
-    throw new Error(
-      'Share link could not be created',
-    );
+  if (!response.ok || !isShareResult(result)) {
+    throw new Error("Share link could not be created");
   }
 
-  const shareUrl =
-    new URL(result.shareUrl);
+  const shareUrl = new URL(result.shareUrl);
 
-  const isSecureUrl =
-    shareUrl.protocol === 'https:';
+  const isSecureUrl = shareUrl.protocol === "https:";
 
   const isLocalDevelopmentUrl =
-    shareUrl.protocol === 'http:' &&
-    (
-      shareUrl.hostname === 'localhost' ||
-      shareUrl.hostname === '127.0.0.1'
-    );
+    shareUrl.protocol === "http:" &&
+    (shareUrl.hostname === "localhost" || shareUrl.hostname === "127.0.0.1");
 
   if (
-    shareUrl.origin !==
-      window.location.origin ||
-    (
-      !isSecureUrl &&
-      !isLocalDevelopmentUrl
-    )
+    shareUrl.origin !== window.location.origin ||
+    (!isSecureUrl && !isLocalDevelopmentUrl)
   ) {
-    throw new Error(
-      'Share link was not valid',
-    );
+    throw new Error("Share link was not valid");
   }
 
   return shareUrl.toString();
 }
 
-function saveBlob(
-  blob: Blob,
-  filename: string,
-) {
-  const objectUrl =
-    URL.createObjectURL(blob);
+function saveBlob(blob: Blob, filename: string) {
+  const objectUrl = URL.createObjectURL(blob);
 
-  const anchor =
-    document.createElement('a');
+  const anchor = document.createElement("a");
 
   anchor.href = objectUrl;
   anchor.download = filename;
@@ -337,9 +210,7 @@ function saveBlob(
   anchor.remove();
 
   window.setTimeout(() => {
-    URL.revokeObjectURL(
-      objectUrl,
-    );
+    URL.revokeObjectURL(objectUrl);
   }, 1500);
 }
 
@@ -352,284 +223,192 @@ export default function OrderStatus({
   language: CardLanguage;
   wasCancelled: boolean;
 }) {
-  const [
-    status,
-    setStatus,
-  ] = useState<
-    StatusResult | null
-  >(null);
+  const [status, setStatus] = useState<StatusResult | null>(null);
 
-  const [
-    actionState,
-    setActionState,
-  ] = useState<CardActionState>(
-    'idle',
-  );
+  const [actionState, setActionState] = useState<CardActionState>("idle");
 
-  const text =
-    copy[language];
+  const text = copy[language];
 
-  const refreshStatus =
-    useCallback(async () => {
-      try {
-        const response =
-          await fetch(
-            `/api/orders/${orderId}/status`,
-            {
-              credentials:
-                'same-origin',
-              cache:
-                'no-store',
-            },
-          );
+  const refreshStatus = useCallback(async () => {
+    try {
+      const response = await fetch(`/api/orders/${orderId}/status`, {
+        credentials: "same-origin",
+        cache: "no-store",
+      });
 
-        if (!response.ok) {
-          throw new Error(
-            'Order status could not be verified',
-          );
-        }
-
-        const result: unknown =
-          await response.json();
-
-        if (
-          !result ||
-          typeof result !==
-            'object' ||
-          !('status' in result) ||
-          !isOrderStatus(
-            result.status,
-          )
-        ) {
-          throw new Error(
-            'Order status response was invalid',
-          );
-        }
-
-        setStatus(
-          result.status,
-        );
-      } catch {
-        setStatus('error');
+      if (!response.ok) {
+        throw new Error("Order status could not be verified");
       }
-    }, [orderId]);
+
+      const result: unknown = await response.json();
+
+      if (
+        !result ||
+        typeof result !== "object" ||
+        !("status" in result) ||
+        !isOrderStatus(result.status)
+      ) {
+        throw new Error("Order status response was invalid");
+      }
+
+      setStatus(result.status);
+    } catch {
+      setStatus("error");
+    }
+  }, [orderId]);
 
   useEffect(() => {
     void refreshStatus();
   }, [refreshStatus]);
 
   useEffect(() => {
-    if (status !== 'pending') {
+    if (status !== "pending") {
       return;
     }
 
-    const timer =
-      window.setInterval(() => {
-        void refreshStatus();
-      }, 4000);
+    const timer = window.setInterval(() => {
+      void refreshStatus();
+    }, 4000);
 
     return () => {
       window.clearInterval(timer);
     };
   }, [refreshStatus, status]);
 
-  const handleSave =
-    async () => {
-      if (
-        actionState ===
-          'saving' ||
-        actionState ===
-          'sharing'
-      ) {
-        return;
-      }
+  const handleSave = async () => {
+    if (actionState === "saving" || actionState === "sharing") {
+      return;
+    }
 
-      setActionState(
-        'saving',
-      );
+    setActionState("saving");
 
-      try {
-        const cardFile =
-          await loadCardFile(
-            orderId,
-          );
+    try {
+      const cardFile = await loadCardFile(orderId);
 
-        saveBlob(
-          cardFile.blob,
-          cardFile.filename,
-        );
+      saveBlob(cardFile.blob, cardFile.filename);
 
-        setActionState(
-          'saved',
-        );
-      } catch {
-        setActionState(
-          'error',
-        );
-      }
-    };
+      setActionState("saved");
+    } catch {
+      setActionState("error");
+    }
+  };
 
-  const handleShare =
-    async () => {
-      if (
-        actionState ===
-          'sharing' ||
-        actionState ===
-          'saving'
-      ) {
-        return;
-      }
+  const handleShare = async () => {
+    if (actionState === "sharing" || actionState === "saving") {
+      return;
+    }
 
-      setActionState(
-        'sharing',
-      );
+    setActionState("sharing");
 
-      try {
-        const shareUrl =
-          await createShareLink(
-            orderId,
-          );
+    try {
+      const shareUrl = await createShareLink(orderId);
 
-        const shareData = {
-          title:
-            text.shareTitle,
+      const shareData = {
+        title: text.shareTitle,
 
-          text:
-            text.shareText,
+        text: text.shareText,
 
-          url:
-            shareUrl,
-        };
+        url: shareUrl,
+      };
 
-        if (
-          typeof navigator.share ===
-          'function'
-        ) {
-          try {
-            await navigator.share(
-              shareData,
-            );
+      if (typeof navigator.share === "function") {
+        try {
+          await navigator.share(shareData);
 
-            setActionState(
-              'shared',
-            );
-
-            return;
-          } catch (error) {
-            if (
-              error instanceof
-                DOMException &&
-              error.name ===
-                'AbortError'
-            ) {
-              setActionState(
-                'idle',
-              );
-
-              return;
-            }
-
-            /*
-             * Some browsers expose navigator.share but reject
-             * particular share-data combinations. In that case,
-             * continue to the clipboard fallback below.
-             */
-          }
-        }
-
-        if (
-          navigator.clipboard &&
-          typeof navigator
-            .clipboard
-            .writeText ===
-            'function'
-        ) {
-          await navigator
-            .clipboard
-            .writeText(
-              `${text.shareText}\n${shareUrl}`,
-            );
-
-          setActionState(
-            'copied',
-          );
+          setActionState("shared");
 
           return;
+        } catch (error) {
+          if (error instanceof DOMException && error.name === "AbortError") {
+            setActionState("idle");
+
+            return;
+          }
+
+          /*
+           * Some browsers expose navigator.share but reject
+           * particular share-data combinations. In that case,
+           * continue to the clipboard fallback below.
+           */
         }
-
-        throw new Error(
-          'Sharing is not supported',
-        );
-      } catch {
-        setActionState(
-          'error',
-        );
       }
-    };
 
-  const paid =
-    status === 'paid';
+      if (
+        navigator.clipboard &&
+        typeof navigator.clipboard.writeText === "function"
+      ) {
+        await navigator.clipboard.writeText(`${text.shareText}\n${shareUrl}`);
+
+        setActionState("copied");
+
+        return;
+      }
+
+      throw new Error("Sharing is not supported");
+    } catch {
+      setActionState("error");
+    }
+  };
+
+  const paid = status === "paid";
 
   const heading =
     status === null
       ? text.loadingTitle
-      : status === 'paid'
+      : status === "paid"
         ? text.paidTitle
-        : status === 'pending' &&
-            wasCancelled
+        : status === "pending" && wasCancelled
           ? text.canceledTitle
-          : status === 'pending'
+          : status === "pending"
             ? text.pendingTitle
-            : status === 'failed'
+            : status === "failed"
               ? text.failedTitle
-              : status === 'expired'
+              : status === "expired"
                 ? text.expiredTitle
-                : status === 'canceled'
+                : status === "canceled"
                   ? text.canceledTitle
                   : text.errorTitle;
 
   const message =
     status === null
       ? text.loading
-      : status === 'paid'
+      : status === "paid"
         ? text.paid
-        : status === 'pending' &&
-            wasCancelled
+        : status === "pending" && wasCancelled
           ? text.canceled
-          : status === 'pending'
+          : status === "pending"
             ? text.pending
-            : status === 'failed'
+            : status === "failed"
               ? text.failed
-              : status === 'expired'
+              : status === "expired"
                 ? text.expired
-                : status === 'canceled'
+                : status === "canceled"
                   ? text.canceled
                   : text.error;
 
   const actionMessage =
-    actionState === 'sharing'
+    actionState === "sharing"
       ? text.preparingShare
-      : actionState === 'saving'
+      : actionState === "saving"
         ? text.preparingSave
-        : actionState === 'shared'
+        : actionState === "shared"
           ? text.shared
-          : actionState === 'copied'
+          : actionState === "copied"
             ? text.copied
-            : actionState === 'saved'
+            : actionState === "saved"
               ? text.saved
-              : actionState === 'error'
+              : actionState === "error"
                 ? text.actionError
                 : null;
 
-  const statusSymbol =
-    paid
-      ? '✓'
-      : status === 'failed' ||
-          status === 'expired' ||
-          status === 'canceled' ||
-          status === 'error'
-        ? '!'
-        : '…';
+  const statusSymbol = paid
+    ? "✓"
+    : status === "failed" ||
+        status === "expired" ||
+        status === "canceled" ||
+        status === "error"
+      ? "!"
+      : "…";
 
   return (
     <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#f5f2ea] px-5 py-12">
@@ -647,8 +426,8 @@ export default function OrderStatus({
         <header className="flex items-center gap-4 border-b border-[#e6e3db] px-6 py-5 sm:px-9">
           <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-2xl border border-[#d9ddd8] bg-white shadow-sm">
             <Image
-              src="/images/logo.jpg"
-              alt="HadiyadPay"
+              src="/images/my-hadiyad-logo.png"
+              alt="My Hadiyad"
               fill
               sizes="48px"
               className="object-cover"
@@ -657,9 +436,7 @@ export default function OrderStatus({
           </div>
 
           <div>
-            <p className="font-serif text-xl text-[#263e36]">
-              HadiyadPay
-            </p>
+            <p className="font-serif text-xl text-[#263e36]">My Hadiyad</p>
 
             <p className="mt-0.5 text-[0.65rem] font-bold uppercase tracking-[0.18em] text-[#8b8178]">
               {text.brandLabel}
@@ -672,13 +449,13 @@ export default function OrderStatus({
             aria-hidden="true"
             className={`flex h-14 w-14 items-center justify-center rounded-full text-2xl font-bold ${
               paid
-                ? 'bg-[#dcece2] text-[#1f6848]'
-                : status === 'failed' ||
-                    status === 'expired' ||
-                    status === 'canceled' ||
-                    status === 'error'
-                  ? 'bg-[#f7e3dc] text-[#9b4e3e]'
-                  : 'bg-[#eee8db] text-[#745d3f]'
+                ? "bg-[#dcece2] text-[#1f6848]"
+                : status === "failed" ||
+                    status === "expired" ||
+                    status === "canceled" ||
+                    status === "error"
+                  ? "bg-[#f7e3dc] text-[#9b4e3e]"
+                  : "bg-[#eee8db] text-[#745d3f]"
             }`}
           >
             {statusSymbol}
@@ -700,48 +477,24 @@ export default function OrderStatus({
             <div className="mt-8 space-y-3">
               <button
                 type="button"
-                onClick={() =>
-                  void handleShare()
-                }
-                disabled={
-                  actionState ===
-                    'sharing' ||
-                  actionState ===
-                    'saving'
-                }
+                onClick={() => void handleShare()}
+                disabled={actionState === "sharing" || actionState === "saving"}
                 className="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[#285347] px-5 text-sm font-bold text-white shadow-lg shadow-[#285347]/15 transition hover:-translate-y-0.5 hover:bg-[#1e4338] disabled:cursor-wait disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#285347]"
               >
-                {actionState ===
-                'sharing'
-                  ? text.preparingShare
-                  : text.share}
+                {actionState === "sharing" ? text.preparingShare : text.share}
 
-                <span aria-hidden="true">
-                  ↗
-                </span>
+                <span aria-hidden="true">↗</span>
               </button>
 
               <button
                 type="button"
-                onClick={() =>
-                  void handleSave()
-                }
-                disabled={
-                  actionState ===
-                    'sharing' ||
-                  actionState ===
-                    'saving'
-                }
+                onClick={() => void handleSave()}
+                disabled={actionState === "sharing" || actionState === "saving"}
                 className="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl border border-[#b9c7c0] bg-white px-5 text-sm font-bold text-[#285347] transition hover:border-[#285347] hover:bg-[#f3f7f4] disabled:cursor-wait disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#285347]"
               >
-                {actionState ===
-                'saving'
-                  ? text.preparingSave
-                  : text.save}
+                {actionState === "saving" ? text.preparingSave : text.save}
 
-                <span aria-hidden="true">
-                  ↓
-                </span>
+                <span aria-hidden="true">↓</span>
               </button>
 
               {actionMessage && (
@@ -749,17 +502,16 @@ export default function OrderStatus({
                   role="status"
                   aria-live="polite"
                   className={`rounded-xl px-4 py-3 text-sm leading-6 ${
-                    actionState ===
-                    'error'
-                      ? 'bg-rose-50 text-rose-800'
-                      : 'bg-[#f1f4f1] text-[#52615b]'
+                    actionState === "error"
+                      ? "bg-rose-50 text-rose-800"
+                      : "bg-[#f1f4f1] text-[#52615b]"
                   }`}
                 >
                   {actionMessage}
                 </p>
               )}
             </div>
-          ) : status === 'error' ? (
+          ) : status === "error" ? (
             <div className="mt-8 grid gap-3 sm:grid-cols-2">
               <button
                 type="button"
@@ -781,16 +533,13 @@ export default function OrderStatus({
             </div>
           ) : null}
 
-          {(paid ||
-            status !== 'error') && (
+          {(paid || status !== "error") && (
             <div className="mt-8 border-t border-[#e4e5df] pt-6">
               <Link
                 href={`/kaarten?lang=${language}`}
                 className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[#285347] transition hover:text-[#1e4338] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#285347]"
               >
-                <span aria-hidden="true">
-                  ←
-                </span>
+                <span aria-hidden="true">←</span>
 
                 {text.catalog}
               </Link>

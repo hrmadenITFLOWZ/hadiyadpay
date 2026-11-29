@@ -6,6 +6,7 @@ import type { CardLanguage, CardOption } from "../../lib/card-types";
 
 import {
   PHOTO_FRAME_SIZES,
+  type EditorPhotoChanges,
   type EditorPosition,
   type EditorSideState,
   type EditorSticker,
@@ -52,6 +53,8 @@ interface CardCompositionProps {
 
   onTextBoxRemove?: (textBoxId: string) => void;
 
+  onRequestLayoutText?: (slot: "single" | "top" | "middle" | "bottom") => void;
+
   onTextSelect?: (layer: EditorTextLayer) => void;
 
   onTextPositionChange?: (
@@ -69,7 +72,7 @@ interface CardCompositionProps {
   onPhotoSelect?: () => void;
 
   onPhotoPositionChange?: (
-    position: EditorPosition,
+    changes: EditorPhotoChanges,
     recordHistory: boolean,
   ) => void;
 
@@ -124,11 +127,40 @@ interface PhotoDragState {
   startClientX: number;
   startClientY: number;
 
-  startPhotoX: number;
-  startPhotoY: number;
+  startFrameX: number;
+  startFrameY: number;
 
-  currentPhotoX: number;
-  currentPhotoY: number;
+  currentFrameX: number;
+  currentFrameY: number;
+
+  moved: boolean;
+}
+
+interface PhotoResizeState {
+  pointerId: number;
+
+  startClientX: number;
+  startClientY: number;
+
+  startWidth: number;
+  startHeight: number;
+
+  currentWidth: number;
+  currentHeight: number;
+
+  moved: boolean;
+}
+
+interface PhotoRotateState {
+  pointerId: number;
+
+  centerX: number;
+  centerY: number;
+
+  startPointerAngle: number;
+  startRotation: number;
+
+  currentRotation: number;
 
   moved: boolean;
 }
@@ -167,6 +199,7 @@ export default function CardComposition({
   onTextBoxSelect,
   onTextBoxChange,
   onTextBoxRemove,
+  onRequestLayoutText,
   onTextSelect,
   onTextPositionChange,
   onRequestPhoto,
@@ -184,6 +217,10 @@ export default function CardComposition({
   const textDragRef = useRef<TextDragState | null>(null);
 
   const photoDragRef = useRef<PhotoDragState | null>(null);
+
+  const photoResizeRef = useRef<PhotoResizeState | null>(null);
+
+  const photoRotateRef = useRef<PhotoRotateState | null>(null);
 
   const stickerDragRef = useRef<StickerDragState | null>(null);
 
@@ -448,7 +485,7 @@ export default function CardComposition({
     textDragRef.current = null;
   };
 
-  const handlePhotoPointerDown = (event: PointerEvent<HTMLButtonElement>) => {
+  const handlePhotoPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (
       !interactive ||
       !showEditGuides ||
@@ -472,17 +509,17 @@ export default function CardComposition({
       startClientX: event.clientX,
       startClientY: event.clientY,
 
-      startPhotoX: side.photo.x,
-      startPhotoY: side.photo.y,
+      startFrameX: side.photo.frameX,
+      startFrameY: side.photo.frameY,
 
-      currentPhotoX: side.photo.x,
-      currentPhotoY: side.photo.y,
+      currentFrameX: side.photo.frameX,
+      currentFrameY: side.photo.frameY,
 
       moved: false,
     };
   };
 
-  const handlePhotoPointerMove = (event: PointerEvent<HTMLButtonElement>) => {
+  const handlePhotoPointerMove = (event: PointerEvent<HTMLDivElement>) => {
     const drag = photoDragRef.current;
 
     if (!drag || drag.pointerId !== event.pointerId || !onPhotoPositionChange) {
@@ -506,20 +543,16 @@ export default function CardComposition({
     event.preventDefault();
     event.stopPropagation();
 
-    /*
-     * object-position beweegt tegengesteld aan de sleepbeweging,
-     * zodat de gebruiker de zichtbare foto onder het kader verschuift.
-     */
     const deltaX = ((event.clientX - drag.startClientX) / bounds.width) * 100;
 
     const deltaY = ((event.clientY - drag.startClientY) / bounds.height) * 100;
 
-    const nextX = clampPosition(drag.startPhotoX - deltaX, 0, 100);
+    const nextFrameX = clampPosition(drag.startFrameX + deltaX, 2, 98);
 
-    const nextY = clampPosition(drag.startPhotoY - deltaY, 0, 100);
+    const nextFrameY = clampPosition(drag.startFrameY + deltaY, 2, 98);
 
-    drag.currentPhotoX = nextX;
-    drag.currentPhotoY = nextY;
+    drag.currentFrameX = nextFrameX;
+    drag.currentFrameY = nextFrameY;
 
     if (
       Math.abs(event.clientX - drag.startClientX) > 2 ||
@@ -530,14 +563,14 @@ export default function CardComposition({
 
     onPhotoPositionChange(
       {
-        x: nextX,
-        y: nextY,
+        frameX: nextFrameX,
+        frameY: nextFrameY,
       },
       false,
     );
   };
 
-  const finishPhotoDrag = (event: PointerEvent<HTMLButtonElement>) => {
+  const finishPhotoDrag = (event: PointerEvent<HTMLDivElement>) => {
     const drag = photoDragRef.current;
 
     if (!drag || drag.pointerId !== event.pointerId) {
@@ -551,14 +584,247 @@ export default function CardComposition({
     if (drag.moved && onPhotoPositionChange) {
       onPhotoPositionChange(
         {
-          x: drag.currentPhotoX,
-          y: drag.currentPhotoY,
+          frameX: drag.currentFrameX,
+          frameY: drag.currentFrameY,
         },
         true,
       );
     }
 
     photoDragRef.current = null;
+  };
+
+  const handlePhotoResizePointerDown = (
+    event: PointerEvent<HTMLButtonElement>,
+  ) => {
+    if (!side.photo || !onPhotoPositionChange) {
+      return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+
+    onPhotoSelect?.();
+
+    event.currentTarget.setPointerCapture(event.pointerId);
+
+    photoResizeRef.current = {
+      pointerId: event.pointerId,
+
+      startClientX: event.clientX,
+      startClientY: event.clientY,
+
+      startWidth: side.photo.frameWidth,
+      startHeight: side.photo.frameHeight,
+
+      currentWidth: side.photo.frameWidth,
+      currentHeight: side.photo.frameHeight,
+
+      moved: false,
+    };
+  };
+
+  const handlePhotoResizePointerMove = (
+    event: PointerEvent<HTMLButtonElement>,
+  ) => {
+    const resize = photoResizeRef.current;
+
+    if (
+      !resize ||
+      resize.pointerId !== event.pointerId ||
+      !onPhotoPositionChange
+    ) {
+      return;
+    }
+
+    const canvas = event.currentTarget.closest(
+      "[data-card-composition-canvas]",
+    );
+
+    if (!(canvas instanceof HTMLElement)) {
+      return;
+    }
+
+    const bounds = canvas.getBoundingClientRect();
+
+    if (bounds.width <= 0 || bounds.height <= 0) {
+      return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+
+    const deltaWidth =
+      ((event.clientX - resize.startClientX) / bounds.width) * 100;
+
+    const widthRatio = resize.startHeight / resize.startWidth;
+
+    const maxWidthFromHeight = 92 / Math.max(widthRatio, 0.01);
+
+    const maximumWidth = Math.min(92, maxWidthFromHeight);
+
+    const nextWidth = Math.min(
+      Math.max(resize.startWidth + deltaWidth, 12),
+      maximumWidth,
+    );
+
+    const nextHeight = nextWidth * widthRatio;
+
+    resize.currentWidth = nextWidth;
+    resize.currentHeight = nextHeight;
+
+    if (
+      Math.abs(event.clientX - resize.startClientX) > 2 ||
+      Math.abs(event.clientY - resize.startClientY) > 2
+    ) {
+      resize.moved = true;
+    }
+
+    onPhotoPositionChange(
+      {
+        frameWidth: nextWidth,
+        frameHeight: nextHeight,
+      },
+      false,
+    );
+  };
+
+  const finishPhotoResize = (event: PointerEvent<HTMLButtonElement>) => {
+    const resize = photoResizeRef.current;
+
+    if (!resize || resize.pointerId !== event.pointerId) {
+      return;
+    }
+
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+
+    if (resize.moved && onPhotoPositionChange) {
+      onPhotoPositionChange(
+        {
+          frameWidth: resize.currentWidth,
+          frameHeight: resize.currentHeight,
+        },
+        true,
+      );
+    }
+
+    photoResizeRef.current = null;
+  };
+
+  const handlePhotoRotatePointerDown = (
+    event: PointerEvent<HTMLButtonElement>,
+  ) => {
+    if (!side.photo || !onPhotoPositionChange) {
+      return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+
+    onPhotoSelect?.();
+
+    const photoElement = event.currentTarget.closest(
+      "[data-photo-frame='true']",
+    );
+
+    if (!(photoElement instanceof HTMLElement)) {
+      return;
+    }
+
+    const bounds = photoElement.getBoundingClientRect();
+
+    const centerX = bounds.left + bounds.width / 2;
+
+    const centerY = bounds.top + bounds.height / 2;
+
+    const startPointerAngle =
+      Math.atan2(event.clientY - centerY, event.clientX - centerX) *
+      (180 / Math.PI);
+
+    event.currentTarget.setPointerCapture(event.pointerId);
+
+    photoRotateRef.current = {
+      pointerId: event.pointerId,
+
+      centerX,
+      centerY,
+
+      startPointerAngle,
+      startRotation: side.photo.rotation,
+
+      currentRotation: side.photo.rotation,
+
+      moved: false,
+    };
+  };
+
+  const handlePhotoRotatePointerMove = (
+    event: PointerEvent<HTMLButtonElement>,
+  ) => {
+    const rotate = photoRotateRef.current;
+
+    if (
+      !rotate ||
+      rotate.pointerId !== event.pointerId ||
+      !onPhotoPositionChange
+    ) {
+      return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+
+    const pointerAngle =
+      Math.atan2(
+        event.clientY - rotate.centerY,
+        event.clientX - rotate.centerX,
+      ) *
+      (180 / Math.PI);
+
+    const angleDelta = pointerAngle - rotate.startPointerAngle;
+
+    const nextRotation = Math.min(
+      Math.max(rotate.startRotation + angleDelta, -180),
+      180,
+    );
+
+    rotate.currentRotation = nextRotation;
+
+    if (Math.abs(angleDelta) > 1) {
+      rotate.moved = true;
+    }
+
+    onPhotoPositionChange(
+      {
+        rotation: nextRotation,
+      },
+      false,
+    );
+  };
+
+  const finishPhotoRotate = (event: PointerEvent<HTMLButtonElement>) => {
+    const rotate = photoRotateRef.current;
+
+    if (!rotate || rotate.pointerId !== event.pointerId) {
+      return;
+    }
+
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+
+    if (rotate.moved && onPhotoPositionChange) {
+      onPhotoPositionChange(
+        {
+          rotation: rotate.currentRotation,
+        },
+        true,
+      );
+    }
+
+    photoRotateRef.current = null;
   };
 
   const handleStickerPointerDown = (
@@ -815,13 +1081,19 @@ export default function CardComposition({
 
     const font = editorFontDefinitionMap[textBox.style.family];
 
-    const displayValue =
-      textBox.value ||
-      (language === "nl"
+    const emptyTextLabel = textBox.layoutSlot
+      ? language === "nl"
+        ? "Tekst toevoegen"
+        : language === "so"
+          ? "Qoraal ku dar"
+          : "Add text"
+      : language === "nl"
         ? "Typ jouw tekst"
         : language === "so"
           ? "Qor qoraalkaaga"
-          : "Type your text");
+          : "Type your text";
+
+    const displayValue = textBox.value || emptyTextLabel;
 
     return (
       <div
@@ -837,6 +1109,45 @@ export default function CardComposition({
           event.stopPropagation();
 
           onTextBoxSelect?.(textBox.id);
+        }}
+        onDoubleClick={(event) => {
+          event.preventDefault();
+          event.stopPropagation();
+
+          onTextBoxSelect?.(textBox.id);
+
+          const editable = event.currentTarget.querySelector<HTMLElement>(
+            "[data-editor-text-input='true']",
+          );
+
+          if (!editable) {
+            return;
+          }
+
+          editable.focus();
+
+          /*
+           * Zet de caret op de logische startpositie
+           * van het lege tekstvlak.
+           */
+          const selection = window.getSelection();
+
+          if (!selection) {
+            return;
+          }
+
+          const range = document.createRange();
+
+          range.selectNodeContents(editable);
+
+          if (textBox.value.length > 0) {
+            range.collapse(false);
+          } else {
+            range.collapse(true);
+          }
+
+          selection.removeAllRanges();
+          selection.addRange(range);
         }}
         onKeyDown={(event) => {
           /*
@@ -857,7 +1168,7 @@ export default function CardComposition({
         onPointerMove={handleTextBoxPointerMove}
         onPointerUp={finishTextBoxDrag}
         onPointerCancel={finishTextBoxDrag}
-        className={`absolute z-30 flex min-h-[12%] touch-none justify-center whitespace-pre-wrap break-words bg-transparent px-3 py-2 ${
+        className={`absolute z-30 flex touch-none justify-center whitespace-pre-wrap break-words bg-transparent px-3 py-2 ${
           interactive ? "cursor-grab active:cursor-grabbing" : "cursor-default"
         } ${
           active ? "outline outline-2 outline-[#2463eb]" : ""
@@ -866,6 +1177,7 @@ export default function CardComposition({
           left: `${textBox.x}%`,
           top: `${textBox.y}%`,
           width: `${textBox.width}%`,
+          height: `${textBox.height}%`,
 
           transform: `translate(-50%, -50%) scale(${textBox.scale}) rotate(${textBox.rotation}deg)`,
 
@@ -900,13 +1212,7 @@ export default function CardComposition({
           data-editor-text-input="true"
           role="textbox"
           aria-multiline="true"
-          data-placeholder={
-            language === "nl"
-              ? "Typ jouw tekst"
-              : language === "so"
-                ? "Qor qoraalkaaga"
-                : "Type your text"
-          }
+          data-placeholder={emptyTextLabel}
           onPointerDown={(event) => {
             /*
              * Binnen het tekstvlak typen.
@@ -918,7 +1224,10 @@ export default function CardComposition({
           }}
           onClick={(event) => {
             event.stopPropagation();
+
             onTextBoxSelect?.(textBox.id);
+
+            event.currentTarget.focus();
           }}
           onBlur={(event) => {
             const nextValue =
@@ -983,6 +1292,77 @@ export default function CardComposition({
     );
   };
 
+  const renderLayoutSlots = () => {
+    if (
+      !interactive ||
+      !showEditGuides ||
+      side.pageLayout === "blank" ||
+      !onRequestLayoutText
+    ) {
+      return null;
+    }
+
+    const occupiedSlots = new Set(
+      textBoxes.map((textBox) => textBox.layoutSlot).filter(Boolean),
+    );
+
+    const slotLabel =
+      language === "nl"
+        ? "Tekst toevoegen"
+        : language === "so"
+          ? "Qoraal ku dar"
+          : "Add text";
+
+    const renderSlot = (
+      slot: "single" | "top" | "middle" | "bottom",
+      className: string,
+    ) => {
+      if (occupiedSlots.has(slot)) {
+        return null;
+      }
+
+      return (
+        <button
+          key={slot}
+          type="button"
+          data-layout-text-slot={slot}
+          onClick={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+
+            onRequestLayoutText(slot);
+          }}
+          className={`absolute z-20 flex items-center justify-center border-2 border-dashed border-[#78a8e8] bg-[#f7fbff]/35 text-[#173f35] transition hover:border-[#4f8fdf] hover:bg-[#eef6ff]/65 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2463eb] ${className}`}
+          aria-label={slotLabel}
+        >
+          <span className="flex items-center gap-2 rounded-md bg-white/90 px-3 py-2 text-[clamp(10px,2.8cqw,15px)] font-semibold shadow-sm">
+            <span
+              aria-hidden="true"
+              className="flex h-6 w-6 items-center justify-center rounded border-2 border-[#173f35] text-xs font-bold"
+            >
+              T
+            </span>
+
+            <span>{slotLabel}</span>
+          </span>
+        </button>
+      );
+    };
+
+    if (side.pageLayout === "single-text") {
+      return <>{renderSlot("single", "left-[7%] top-[7%] h-[86%] w-[86%]")}</>;
+    }
+
+    return (
+      <>
+        {renderSlot("top", "left-[7%] top-[7%] h-[25%] w-[86%]")}
+
+        {renderSlot("middle", "left-[7%] top-[37.5%] h-[25%] w-[86%]")}
+
+        {renderSlot("bottom", "left-[7%] bottom-[7%] h-[25%] w-[86%]")}
+      </>
+    );
+  };
   const renderPhoto = () => {
     const photo = side.photo;
 
@@ -990,18 +1370,15 @@ export default function CardComposition({
       return null;
     }
 
-    const framePercent =
-      PHOTO_FRAME_SIZES[photo.frameSize] ?? PHOTO_FRAME_SIZES.large;
-
-    const frameInsetPercent = (100 - framePercent) / 2;
-
     const isSelected =
       interactive && showEditGuides && selectedLayer === "photo";
 
     return (
-      <button
-        type="button"
+      <div
+        role="button"
+        tabIndex={interactive && showEditGuides ? 0 : -1}
         data-editor-layer="photo"
+        data-photo-frame="true"
         aria-label={
           language === "nl"
             ? "Foto verplaatsen"
@@ -1010,8 +1387,6 @@ export default function CardComposition({
               : "Move photo"
         }
         aria-pressed={isSelected}
-        tabIndex={interactive && showEditGuides ? 0 : -1}
-        disabled={!interactive}
         onFocus={onPhotoSelect}
         onClick={(event) => {
           event.stopPropagation();
@@ -1021,94 +1396,125 @@ export default function CardComposition({
         onPointerMove={handlePhotoPointerMove}
         onPointerUp={finishPhotoDrag}
         onPointerCancel={finishPhotoDrag}
-        className={`absolute z-10 overflow-hidden border-0 bg-[#eee5d8] p-0 ${
+        className={`absolute z-10 overflow-visible bg-transparent ${
           interactive && showEditGuides
             ? "touch-none cursor-grab active:cursor-grabbing"
             : "cursor-default"
-        } ${
-          isSelected ? "ring-2 ring-inset ring-[#285347]" : ""
-        } focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#285347]`}
+        } focus-visible:outline-none`}
         style={{
-          inset: `${frameInsetPercent}%`,
+          left: `${photo.frameX}%`,
+          top: `${photo.frameY}%`,
+          width: `${photo.frameWidth}%`,
+          height: `${photo.frameHeight}%`,
+
+          transform: `translate(-50%, -50%) rotate(${photo.rotation}deg)`,
+          transformOrigin: "center center",
         }}
       >
-        <img
-          src={photo.src}
-          alt=""
-          aria-hidden="true"
-          draggable={false}
-          className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover"
-          style={{
-            objectPosition: `${photo.x}% ${photo.y}%`,
-
-            transform: `scale(${Math.max(
-              1,
-              photo.scale,
-            )}) rotate(${photo.rotation}deg)`,
-
-            transformOrigin: `${photo.x}% ${photo.y}%`,
-          }}
-        />
-
-        {interactive && showEditGuides && showAddPlaceholders && (
-          <span
+        <div
+          className={`absolute inset-0 overflow-hidden bg-[#eee5d8] ${
+            isSelected ? "ring-2 ring-[#2463eb]" : ""
+          }`}
+        >
+          <img
+            src={photo.src}
+            alt=""
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 border border-dashed border-white/90"
-          />
-        )}
+            draggable={false}
+            className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover"
+            style={{
+              objectPosition: `${photo.x}% ${photo.y}%`,
 
-        {isSelected && onPhotoRemove && (
-          <span className="absolute right-3 top-3 z-30">
-            <span
-              role="button"
+              transform: `scale(${Math.max(1, photo.scale)})`,
+
+              transformOrigin: `${photo.x}% ${photo.y}%`,
+            }}
+          />
+        </div>
+
+        {isSelected && (
+          <>
+            <div className="absolute -top-11 right-0 z-40 flex items-center gap-2">
+              <button
+                type="button"
+                aria-label={
+                  language === "nl"
+                    ? "Foto draaien"
+                    : language === "so"
+                      ? "Sawirka wareeji"
+                      : "Rotate photo"
+                }
+                onPointerDown={handlePhotoRotatePointerDown}
+                onPointerMove={handlePhotoRotatePointerMove}
+                onPointerUp={finishPhotoRotate}
+                onPointerCancel={finishPhotoRotate}
+                className="flex h-9 w-9 touch-none items-center justify-center rounded-full border border-[#ded5c8] bg-white text-xl text-[#173f35] shadow-md transition hover:border-[#2463eb] hover:bg-[#eef4ff] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2463eb]"
+              >
+                <span aria-hidden="true">↻</span>
+              </button>
+
+              {onPhotoRemove && (
+                <button
+                  type="button"
+                  aria-label={
+                    language === "nl"
+                      ? "Foto verwijderen"
+                      : language === "so"
+                        ? "Sawirka ka saar"
+                        : "Remove photo"
+                  }
+                  onPointerDown={(event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                  }}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+
+                    onPhotoRemove();
+                  }}
+                  className="flex h-9 w-9 items-center justify-center rounded-full border border-[#ded5c8] bg-white text-[#173f35] shadow-md transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2463eb]"
+                >
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    className="h-4 w-4"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M4 7h16" />
+                    <path d="M9 7V4h6v3" />
+                    <path d="M7 7l1 13h8l1-13" />
+                    <path d="M10 11v5" />
+                    <path d="M14 11v5" />
+                  </svg>
+                </button>
+              )}
+            </div>
+
+            <button
+              type="button"
               aria-label={
                 language === "nl"
-                  ? "Foto verwijderen"
+                  ? "Fotoformaat wijzigen"
                   : language === "so"
-                    ? "Sawirka ka saar"
-                    : "Remove photo"
+                    ? "Cabbirka sawirka beddel"
+                    : "Resize photo"
               }
-              tabIndex={0}
-              onPointerDown={(event) => {
-                event.preventDefault();
-                event.stopPropagation();
-              }}
-              onClick={(event) => {
-                event.preventDefault();
-                event.stopPropagation();
-
-                onPhotoRemove();
-              }}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" || event.key === " ") {
-                  event.preventDefault();
-                  event.stopPropagation();
-
-                  onPhotoRemove();
-                }
-              }}
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-[#ded5c8] bg-white text-[#173f35] shadow-md transition hover:border-[#c99a5b] hover:bg-[#fffaf3] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#285347]"
+              onPointerDown={handlePhotoResizePointerDown}
+              onPointerMove={handlePhotoResizePointerMove}
+              onPointerUp={finishPhotoResize}
+              onPointerCancel={finishPhotoResize}
+              className="absolute -bottom-3 -right-3 z-40 h-6 w-6 touch-none cursor-nwse-resize rounded-sm border-2 border-white bg-[#2463eb] shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2463eb]"
             >
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                className="h-4 w-4"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M4 7h16" />
-                <path d="M9 7V4h6v3" />
-                <path d="M7 7l1 13h8l1-13" />
-                <path d="M10 11v5" />
-                <path d="M14 11v5" />
-              </svg>
-            </span>
-          </span>
+              <span className="sr-only">Resize</span>
+            </button>
+          </>
         )}
-      </button>
+      </div>
     );
   };
 
@@ -1549,6 +1955,8 @@ export default function CardComposition({
           )}
         </>
       )}
+
+      {renderLayoutSlots()}
 
       {renderPhoto()}
 

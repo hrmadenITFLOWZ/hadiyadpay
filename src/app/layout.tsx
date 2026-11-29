@@ -1,4 +1,4 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 
 import { Inter } from "next/font/google";
 
@@ -16,9 +16,9 @@ const metadataBase = getSiteUrl();
 
 export const metadata: Metadata = {
   title: {
-    default: "HadiyadPay | Digitale kaarten voor bijzondere momenten",
+    default: "My Hadiyad | Digitale kaarten voor bijzondere momenten",
 
-    template: "%s | HadiyadPay",
+    template: "%s | My Hadiyad",
   },
 
   description:
@@ -31,18 +31,18 @@ export const metadata: Metadata = {
   },
 
   openGraph: {
-    title: "HadiyadPay | Digitale kaarten voor bijzondere momenten",
+    title: "My Hadiyad | Digitale kaarten voor bijzondere momenten",
 
     description:
       "Maak en deel een persoonlijke digitale kaart voor een bijzonder moment.",
 
     url: "/",
 
-    siteName: "HadiyadPay",
+    siteName: "My Hadiyad",
 
     images: [
       {
-        url: "/images/logo.jpg?v=4",
+        url: "/images/my-hadiyad-logo.png",
 
         width: 455,
 
@@ -50,7 +50,7 @@ export const metadata: Metadata = {
 
         type: "image/jpeg",
 
-        alt: "HadiyadPay",
+        alt: "My Hadiyad",
       },
     ],
 
@@ -67,7 +67,7 @@ export const metadata: Metadata = {
   icons: {
     icon: [
       {
-        url: "/images/logo.jpg?v=4",
+        url: "/images/my-hadiyad-logo.png",
 
         type: "image/jpeg",
 
@@ -75,20 +75,20 @@ export const metadata: Metadata = {
       },
     ],
 
-    shortcut: "/images/logo.jpg?v=4",
+    shortcut: "/images/my-hadiyad-logo.png",
 
-    apple: "/images/logo.jpg?v=4",
+    apple: "/images/my-hadiyad-logo.png",
   },
 
   twitter: {
     card: "summary",
 
-    title: "HadiyadPay | Digitale kaarten voor bijzondere momenten",
+    title: "My Hadiyad | Digitale kaarten voor bijzondere momenten",
 
     description:
       "Maak en deel een persoonlijke digitale kaart voor een bijzonder moment.",
 
-    images: ["/images/logo.jpg?v=4"],
+    images: ["/images/my-hadiyad-logo.png"],
   },
 };
 

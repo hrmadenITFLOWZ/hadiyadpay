@@ -1,127 +1,88 @@
-import type {
-  Metadata,
-} from 'next';
+import type { Metadata } from "next";
 
-import {
-  notFound,
-} from 'next/navigation';
+import { notFound } from "next/navigation";
 
-import {
-  cardOptions,
-} from '../../data/cardOptions';
+import { cardOptions } from "../../data/cardOptions";
 
-import {
-  getOrderForShareToken,
-} from '../../../lib/server/share-access';
+import { getOrderForShareToken } from "../../../lib/server/share-access";
 
-import HadiyadReveal from './HadiyadReveal';
+import HadiyadReveal from "./HadiyadReveal";
 
-export const dynamic =
-  'force-dynamic';
+export const dynamic = "force-dynamic";
 
-export const revalidate =
-  0;
+export const revalidate = 0;
 
-const productionOrigin =
-  'https://www.hadiyadpay.com';
+const productionOrigin = "https://myhadiyad.com";
 
 export const metadata: Metadata = {
-  metadataBase:
-    new URL(
-      productionOrigin,
-    ),
+  metadataBase: new URL(productionOrigin),
 
-  title:
-    'Er staat een Hadiyad voor je klaar ✨',
+  title: "Er staat een Hadiyad voor je klaar ✨",
 
-  description:
-    'Iemand heeft iets bijzonders voor je gemaakt. Open je Hadiyad.',
+  description: "Iemand heeft iets bijzonders voor je gemaakt. Open je Hadiyad.",
 
-  applicationName:
-    'HadiyadPay',
+  applicationName: "My Hadiyad",
 
   robots: {
-    index:
-      false,
+    index: false,
 
-    follow:
-      false,
+    follow: false,
 
-    nocache:
-      true,
+    nocache: true,
   },
 
   openGraph: {
-    type:
-      'website',
+    type: "website",
 
-    siteName:
-      'HadiyadPay',
+    siteName: "My Hadiyad",
 
-    title:
-      'Er staat een Hadiyad voor je klaar ✨',
+    title: "Er staat een Hadiyad voor je klaar ✨",
 
     description:
-      'Iemand heeft iets bijzonders voor je gemaakt. Open je Hadiyad.',
+      "Iemand heeft iets bijzonders voor je gemaakt. Open je Hadiyad.",
 
     images: [
       {
-        url:
-          '/images/logo.jpg?v=5',
+        url: "/images/my-hadiyad-logo.png",
 
-        width:
-          455,
+        width: 455,
 
-        height:
-          452,
+        height: 452,
 
-        type:
-          'image/jpeg',
+        type: "image/jpeg",
 
-        alt:
-          'HadiyadPay',
+        alt: "My Hadiyad",
       },
     ],
   },
 
   twitter: {
-    card:
-      'summary',
+    card: "summary",
 
-    title:
-      'Er staat een Hadiyad voor je klaar ✨',
+    title: "Er staat een Hadiyad voor je klaar ✨",
 
     description:
-      'Iemand heeft iets bijzonders voor je gemaakt. Open je Hadiyad.',
+      "Iemand heeft iets bijzonders voor je gemaakt. Open je Hadiyad.",
 
-    images: [
-      '/images/logo.jpg?v=5',
-    ],
+    images: ["/images/my-hadiyad-logo.png"],
   },
 
   icons: {
-    icon:
-      '/images/logo.jpg?v=5',
+    icon: "/images/my-hadiyad-logo.png",
 
-    shortcut:
-      '/images/logo.jpg?v=5',
+    shortcut: "/images/my-hadiyad-logo.png",
 
-    apple:
-      '/images/logo.jpg?v=5',
+    apple: "/images/my-hadiyad-logo.png",
   },
 
   other: {
-    'og:image:secure_url':
-      `${productionOrigin}/images/logo.jpg?v=5`,
+    "og:image:secure_url": `${productionOrigin}/images/my-hadiyad-logo.png`,
 
-    'og:image:type':
-      'image/jpeg',
+    "og:image:type": "image/jpeg",
 
-    'og:image:width':
-      '455',
+    "og:image:width": "455",
 
-    'og:image:height':
-      '452',
+    "og:image:height": "452",
   },
 };
 
@@ -132,32 +93,16 @@ export default async function SharedCardPage({
     token: string;
   }>;
 }) {
-  const {
-    token,
-  } =
-    await params;
+  const { token } = await params;
 
-  let sharedOrder: Awaited<
-    ReturnType<
-      typeof getOrderForShareToken
-    >
-  >;
+  let sharedOrder: Awaited<ReturnType<typeof getOrderForShareToken>>;
 
   try {
-    sharedOrder =
-      await getOrderForShareToken(
-        token,
-      );
+    sharedOrder = await getOrderForShareToken(token);
   } catch (error) {
-    console.error(
-      'Unable to load Hadiyad Reveal page',
-      {
-        errorType:
-          error instanceof Error
-            ? error.name
-            : 'unknown',
-      },
-    );
+    console.error("Unable to load Hadiyad Reveal page", {
+      errorType: error instanceof Error ? error.name : "unknown",
+    });
 
     notFound();
   }
@@ -166,12 +111,7 @@ export default async function SharedCardPage({
     notFound();
   }
 
-  const card =
-    cardOptions.find(
-      (option) =>
-        option.id ===
-        sharedOrder.card_id,
-    );
+  const card = cardOptions.find((option) => option.id === sharedOrder.card_id);
 
   if (!card) {
     notFound();
@@ -179,23 +119,11 @@ export default async function SharedCardPage({
 
   return (
     <HadiyadReveal
-      token={
-        token
-      }
-      language={
-        sharedOrder.language
-      }
-      cardTitle={
-        card.title[
-          sharedOrder.language
-        ]
-      }
-      orientation={
-        card.orientation
-      }
-      occasion={
-        card.occasion
-      }
+      token={token}
+      language={sharedOrder.language}
+      cardTitle={card.title[sharedOrder.language]}
+      orientation={card.orientation}
+      occasion={card.occasion}
     />
   );
 }

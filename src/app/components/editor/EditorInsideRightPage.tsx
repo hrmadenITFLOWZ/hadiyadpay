@@ -10,6 +10,8 @@ import type {
   EditorTextLayer,
 } from "../../../lib/card-editor";
 
+import type { EditorPhotoChanges } from "../../../lib/card-editor";
+
 import CardComposition from "../CardComposition";
 
 type SelectedEditorLayer = "photo" | "text" | "sticker";
@@ -37,6 +39,8 @@ interface EditorInsideRightPageProps {
 
   onTextBoxRemove?: (textBoxId: string) => void;
 
+  onRequestLayoutText?: (slot: "single" | "top" | "middle" | "bottom") => void;
+
   onTextSelect?: (layer: EditorTextLayer) => void;
 
   onTextPositionChange?: (
@@ -52,7 +56,7 @@ interface EditorInsideRightPageProps {
   onPhotoSelect?: () => void;
 
   onPhotoPositionChange?: (
-    position: EditorPosition,
+    changes: EditorPhotoChanges,
     recordHistory: boolean,
   ) => void;
 
@@ -82,6 +86,7 @@ export default function EditorInsideRightPage({
   onTextBoxSelect,
   onTextBoxChange,
   onTextBoxRemove,
+  onRequestLayoutText,
   onTextSelect,
   onTextPositionChange,
   onRequestPhoto,
@@ -113,6 +118,7 @@ export default function EditorInsideRightPage({
         onTextBoxSelect={onTextBoxSelect}
         onTextBoxChange={onTextBoxChange}
         onTextBoxRemove={onTextBoxRemove}
+        onRequestLayoutText={onRequestLayoutText}
         onTextSelect={onTextSelect}
         onTextPositionChange={onTextPositionChange}
         onRequestPhoto={onRequestPhoto}

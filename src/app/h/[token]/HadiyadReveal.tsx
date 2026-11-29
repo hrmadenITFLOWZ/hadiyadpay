@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import {
   useEffect,
@@ -7,261 +7,195 @@ import {
   type CSSProperties,
   type KeyboardEvent,
   type SyntheticEvent,
-} from 'react';
+} from "react";
 
-import type {
-  CardLanguage,
-  CardOccasion,
-} from '../../../lib/card-types';
+import type { CardLanguage, CardOccasion } from "../../../lib/card-types";
 
 type RevealState =
-  | 'closed'
-  | 'showing-cover'
-  | 'preparing'
-  | 'opening'
-  | 'open';
+  "closed" | "showing-cover" | "preparing" | "opening" | "open";
 
 interface HadiyadRevealProps {
   token: string;
   language: CardLanguage;
   cardTitle: string;
-  orientation:
-    | 'portrait'
-    | 'landscape';
+  orientation: "portrait" | "landscape";
   occasion: CardOccasion;
 }
 
-const WEDDING_HENNA_AUDIO =
-  '/audio/wedding-henna-reveal.m4a';
+const WEDDING_HENNA_AUDIO = "/audio/wedding-henna-reveal.m4a";
 
-const AUDIO_START_VOLUME =
-  0.35;
+const AUDIO_START_VOLUME = 0.35;
 
-const AUDIO_FADE_START_MS =
-  5600;
+const AUDIO_FADE_START_MS = 5600;
 
-const AUDIO_STOP_MS =
-  6200;
+const AUDIO_STOP_MS = 6200;
 
-const AUDIO_FADE_STEP_MS =
-  50;
+const AUDIO_FADE_STEP_MS = 50;
 
-const EFFECT_END_MS =
-  3400;
+const EFFECT_END_MS = 3400;
 
-const CARD_OPEN_DELAY_MS =
-  2200;
+const CARD_OPEN_DELAY_MS = 2200;
 
-const CARD_OPEN_ANIMATION_MS =
-  1250;
+const CARD_OPEN_ANIMATION_MS = 1250;
 
 const copy = {
   so: {
-    brandLabel:
-      'Kaar dijitaal ah',
+    brandLabel: "Kaar dijitaal ah",
 
-    eyebrow:
-      'Gaar ahaan adiga',
+    eyebrow: "Gaar ahaan adiga",
 
-    closedTitle:
-      'Wax gaar ah ayaa kuu yimid',
+    closedTitle: "Wax gaar ah ayaa kuu yimid",
 
-    closedMessage:
-      'Qof ayaa si gaar ah kuugu sameeyey Hadiyad.',
+    closedMessage: "Qof ayaa si gaar ah kuugu sameeyey Hadiyad.",
 
-    openButton:
-      'Fur Hadiyaddayda',
+    openButton: "Fur Hadiyaddayda",
 
-    preparing:
-      'Waqtigaaga gaarka ah ayaa bilaabmaya…',
+    preparing: "Waqtigaaga gaarka ah ayaa bilaabmaya…",
 
-    opening:
-      'Hadiyaddaada ayaa furmaysa…',
+    opening: "Hadiyaddaada ayaa furmaysa…",
 
-    tapToOpen:
-      'Taabo Hadiyaddaada si aad u furto',
+    tapToOpen: "Taabo Hadiyaddaada si aad u furto",
 
-    tapHint:
-      'Fur oo arag fariinta laguu reebay',
+    tapHint: "Fur oo arag fariinta laguu reebay",
 
-    revealed:
-      'Hadiyaddaada',
+    revealed: "Hadiyaddaada",
 
-    moment:
-      'Xusuustan hayso',
+    moment: "Xusuustan hayso",
 
-    save:
-      'Kaydi kaarka',
+    save: "Kaydi kaarka",
 
-    saveHint:
-      'Ku kaydi qalabkaaga si aad mar walba dib ugu daawato.',
+    saveHint: "Ku kaydi qalabkaaga si aad mar walba dib ugu daawato.",
 
-    footer:
-      'Waxaa lagu sameeyey HadiyadPay',
+    footer: "Waxaa lagu sameeyey My Hadiyad",
   },
 
   en: {
-    brandLabel:
-      'Digital card',
+    brandLabel: "Digital card",
 
-    eyebrow:
-      'Especially for you',
+    eyebrow: "Especially for you",
 
-    closedTitle:
-      'Something special has arrived',
+    closedTitle: "Something special has arrived",
 
-    closedMessage:
-      'Someone created a personal Hadiyad especially for you.',
+    closedMessage: "Someone created a personal Hadiyad especially for you.",
 
-    openButton:
-      'Open my Hadiyad',
+    openButton: "Open my Hadiyad",
 
-    preparing:
-      'Your special moment is beginning…',
+    preparing: "Your special moment is beginning…",
 
-    opening:
-      'Opening your Hadiyad…',
+    opening: "Opening your Hadiyad…",
 
-    tapToOpen:
-      'Tap your Hadiyad to open',
+    tapToOpen: "Tap your Hadiyad to open",
 
-    tapHint:
-      'Open the card to reveal your personal message',
+    tapHint: "Open the card to reveal your personal message",
 
-    revealed:
-      'Your Hadiyad',
+    revealed: "Your Hadiyad",
 
-    moment:
-      'Keep this moment',
+    moment: "Keep this moment",
 
-    save:
-      'Save card',
+    save: "Save card",
 
     saveHint:
-      'Save the card to your device so you can revisit this moment anytime.',
+      "Save the card to your device so you can revisit this moment anytime.",
 
-    footer:
-      'Created with HadiyadPay',
+    footer: "Created with My Hadiyad",
   },
 
   nl: {
-    brandLabel:
-      'Digitale kaart',
+    brandLabel: "Digitale kaart",
 
-    eyebrow:
-      'Speciaal voor jou',
+    eyebrow: "Speciaal voor jou",
 
-    closedTitle:
-      'Er is iets bijzonders voor je gekomen',
+    closedTitle: "Er is iets bijzonders voor je gekomen",
 
     closedMessage:
-      'Iemand heeft speciaal voor jou een persoonlijke Hadiyad gemaakt.',
+      "Iemand heeft speciaal voor jou een persoonlijke Hadiyad gemaakt.",
 
-    openButton:
-      'Open mijn Hadiyad',
+    openButton: "Open mijn Hadiyad",
 
-    preparing:
-      'Jouw bijzondere moment begint…',
+    preparing: "Jouw bijzondere moment begint…",
 
-    opening:
-      'Je Hadiyad wordt geopend…',
+    opening: "Je Hadiyad wordt geopend…",
 
-    tapToOpen:
-      'Tik op je Hadiyad om te openen',
+    tapToOpen: "Tik op je Hadiyad om te openen",
 
-    tapHint:
-      'Open de kaart en bekijk je persoonlijke boodschap',
+    tapHint: "Open de kaart en bekijk je persoonlijke boodschap",
 
-    revealed:
-      'Jouw Hadiyad',
+    revealed: "Jouw Hadiyad",
 
-    moment:
-      'Bewaar dit moment',
+    moment: "Bewaar dit moment",
 
-    save:
-      'Kaart bewaren',
+    save: "Kaart bewaren",
 
     saveHint:
-      'Bewaar de kaart op je apparaat, zodat je dit moment altijd terug kunt kijken.',
+      "Bewaar de kaart op je apparaat, zodat je dit moment altijd terug kunt kijken.",
 
-    footer:
-      'Gemaakt met HadiyadPay',
+    footer: "Gemaakt met My Hadiyad",
   },
-} satisfies Record<
-  CardLanguage,
-  Record<string, string>
->;
+} satisfies Record<CardLanguage, Record<string, string>>;
 
 const revealOrnaments = [
   {
-    left: '5%',
-    top: '80%',
+    left: "5%",
+    top: "80%",
     size: 11,
     delay: 0,
-    color: '#a66f54',
+    color: "#a66f54",
   },
   {
-    left: '12%',
-    top: '66%',
+    left: "12%",
+    top: "66%",
     size: 8,
     delay: 100,
-    color: '#7f4d59',
+    color: "#7f4d59",
   },
   {
-    left: '20%',
-    top: '88%',
+    left: "20%",
+    top: "88%",
     size: 9,
     delay: 180,
-    color: '#c09a5f',
+    color: "#c09a5f",
   },
   {
-    left: '28%',
-    top: '74%',
+    left: "28%",
+    top: "74%",
     size: 7,
     delay: 260,
-    color: '#687461',
+    color: "#687461",
   },
   {
-    left: '72%',
-    top: '74%',
+    left: "72%",
+    top: "74%",
     size: 7,
     delay: 240,
-    color: '#687461',
+    color: "#687461",
   },
   {
-    left: '80%',
-    top: '88%',
+    left: "80%",
+    top: "88%",
     size: 9,
     delay: 160,
-    color: '#c09a5f',
+    color: "#c09a5f",
   },
   {
-    left: '88%',
-    top: '66%',
+    left: "88%",
+    top: "66%",
     size: 8,
     delay: 80,
-    color: '#7f4d59',
+    color: "#7f4d59",
   },
   {
-    left: '95%',
-    top: '80%',
+    left: "95%",
+    top: "80%",
     size: 11,
     delay: 20,
-    color: '#a66f54',
+    color: "#a66f54",
   },
 ] as const;
 
-function sleep(
-  milliseconds: number,
-): Promise<void> {
-  return new Promise(
-    (resolve) => {
-      window.setTimeout(
-        resolve,
-        milliseconds,
-      );
-    },
-  );
+function sleep(milliseconds: number): Promise<void> {
+  return new Promise((resolve) => {
+    window.setTimeout(resolve, milliseconds);
+  });
 }
 
 export default function HadiyadReveal({
@@ -271,636 +205,332 @@ export default function HadiyadReveal({
   orientation,
   occasion,
 }: HadiyadRevealProps) {
-  const [
-    revealState,
-    setRevealState,
-  ] =
-    useState<RevealState>(
-      'closed',
-    );
+  const [revealState, setRevealState] = useState<RevealState>("closed");
 
-  const [
-    coverAspectRatio,
-    setCoverAspectRatio,
-  ] =
-    useState<number | null>(
-      null,
-    );
+  const [coverAspectRatio, setCoverAspectRatio] = useState<number | null>(null);
 
-  const [
-    specialEffectVisible,
-    setSpecialEffectVisible,
-  ] =
-    useState(false);
+  const [specialEffectVisible, setSpecialEffectVisible] = useState(false);
 
-  const [
-    specialEffectActive,
-    setSpecialEffectActive,
-  ] =
-    useState(false);
+  const [specialEffectActive, setSpecialEffectActive] = useState(false);
 
-  const hasStartedRef =
-    useRef(false);
+  const hasStartedRef = useRef(false);
 
-  const isOpeningRef =
-    useRef(false);
+  const isOpeningRef = useRef(false);
 
-  const audioRef =
-    useRef<HTMLAudioElement | null>(
-      null,
-    );
+  const audioRef = useRef<HTMLAudioElement | null>(null);
 
-  const fadeStartTimerRef =
-    useRef<number | null>(
-      null,
-    );
+  const fadeStartTimerRef = useRef<number | null>(null);
 
-  const stopTimerRef =
-    useRef<number | null>(
-      null,
-    );
+  const stopTimerRef = useRef<number | null>(null);
 
-  const fadeIntervalRef =
-    useRef<number | null>(
-      null,
-    );
+  const fadeIntervalRef = useRef<number | null>(null);
 
-  const effectTimerRef =
-    useRef<number | null>(
-      null,
-    );
+  const effectTimerRef = useRef<number | null>(null);
 
-  const effectRemoveTimerRef =
-    useRef<number | null>(
-      null,
-    );
+  const effectRemoveTimerRef = useRef<number | null>(null);
 
-  const text =
-    copy[language];
+  const text = copy[language];
 
-  const hasWeddingHennaReveal =
-    occasion ===
-      'wedding' ||
-    occasion ===
-      'henna';
+  const hasWeddingHennaReveal = occasion === "wedding" || occasion === "henna";
 
-  const encodedToken =
-    encodeURIComponent(
-      token,
-    );
+  const encodedToken = encodeURIComponent(token);
 
-  const baseCardUrl =
-    `/api/share/${encodedToken}/download`;
+  const baseCardUrl = `/api/share/${encodedToken}/download`;
 
-  const coverUrl =
-    `${baseCardUrl}?side=cover`;
+  const coverUrl = `${baseCardUrl}?side=cover`;
 
-  const insidePhotoUrl =
-    `${baseCardUrl}?side=inside-photo`;
+  const insidePhotoUrl = `${baseCardUrl}?side=inside-photo`;
 
-  const insideUrl =
-    `${baseCardUrl}?side=inside`;
+  const insideUrl = `${baseCardUrl}?side=inside`;
 
-  const downloadUrl =
-    `${baseCardUrl}?side=complete&download=1`;
+  const downloadUrl = `${baseCardUrl}?side=complete&download=1`;
 
-  const isClosed =
-    revealState ===
-    'closed';
+  const isClosed = revealState === "closed";
 
-  const isShowingCover =
-    revealState ===
-    'showing-cover';
+  const isShowingCover = revealState === "showing-cover";
 
-  const isPreparing =
-    revealState ===
-    'preparing';
+  const isPreparing = revealState === "preparing";
 
-  const isOpening =
-    revealState ===
-    'opening';
+  const isOpening = revealState === "opening";
 
-  const isOpen =
-    revealState ===
-    'open';
+  const isOpen = revealState === "open";
 
-  const hasCardStarted =
-    !isClosed;
+  const hasCardStarted = !isClosed;
 
-  const cardBookStyle =
-    coverAspectRatio
-      ? ({
-          '--cover-aspect-ratio':
-            coverAspectRatio,
-        } as CSSProperties)
-      : undefined;
+  const cardBookStyle = coverAspectRatio
+    ? ({
+        "--cover-aspect-ratio": coverAspectRatio,
+      } as CSSProperties)
+    : undefined;
 
-  const clearAudioTimers =
-    () => {
-      if (
-        fadeStartTimerRef.current !==
-        null
-      ) {
-        window.clearTimeout(
-          fadeStartTimerRef.current,
-        );
+  const clearAudioTimers = () => {
+    if (fadeStartTimerRef.current !== null) {
+      window.clearTimeout(fadeStartTimerRef.current);
 
-        fadeStartTimerRef.current =
-          null;
+      fadeStartTimerRef.current = null;
+    }
+
+    if (stopTimerRef.current !== null) {
+      window.clearTimeout(stopTimerRef.current);
+
+      stopTimerRef.current = null;
+    }
+
+    if (fadeIntervalRef.current !== null) {
+      window.clearInterval(fadeIntervalRef.current);
+
+      fadeIntervalRef.current = null;
+    }
+  };
+
+  const clearEffectTimers = () => {
+    if (effectTimerRef.current !== null) {
+      window.clearTimeout(effectTimerRef.current);
+
+      effectTimerRef.current = null;
+    }
+
+    if (effectRemoveTimerRef.current !== null) {
+      window.clearTimeout(effectRemoveTimerRef.current);
+
+      effectRemoveTimerRef.current = null;
+    }
+  };
+
+  const scheduleRevealAudioStop = () => {
+    clearAudioTimers();
+
+    fadeStartTimerRef.current = window.setTimeout(() => {
+      const fadeDuration = AUDIO_STOP_MS - AUDIO_FADE_START_MS;
+
+      const numberOfSteps = Math.max(
+        1,
+        Math.ceil(fadeDuration / AUDIO_FADE_STEP_MS),
+      );
+
+      let currentStep = 0;
+
+      fadeIntervalRef.current = window.setInterval(() => {
+        const audio = audioRef.current;
+
+        if (!audio) {
+          if (fadeIntervalRef.current !== null) {
+            window.clearInterval(fadeIntervalRef.current);
+
+            fadeIntervalRef.current = null;
+          }
+
+          return;
+        }
+
+        currentStep += 1;
+
+        const progress = Math.min(1, currentStep / numberOfSteps);
+
+        audio.volume = Math.max(0, AUDIO_START_VOLUME * (1 - progress));
+
+        if (progress >= 1 && fadeIntervalRef.current !== null) {
+          window.clearInterval(fadeIntervalRef.current);
+
+          fadeIntervalRef.current = null;
+        }
+      }, AUDIO_FADE_STEP_MS);
+    }, AUDIO_FADE_START_MS);
+
+    stopTimerRef.current = window.setTimeout(() => {
+      const audio = audioRef.current;
+
+      if (audio) {
+        audio.pause();
+
+        audio.currentTime = 0;
+
+        audio.volume = AUDIO_START_VOLUME;
       }
 
-      if (
-        stopTimerRef.current !==
-        null
-      ) {
-        window.clearTimeout(
-          stopTimerRef.current,
-        );
+      if (fadeIntervalRef.current !== null) {
+        window.clearInterval(fadeIntervalRef.current);
 
-        stopTimerRef.current =
-          null;
+        fadeIntervalRef.current = null;
       }
+    }, AUDIO_STOP_MS);
+  };
 
-      if (
-        fadeIntervalRef.current !==
-        null
-      ) {
-        window.clearInterval(
-          fadeIntervalRef.current,
-        );
+  const playRevealAudioFromUserGesture = () => {
+    if (!hasWeddingHennaReveal) {
+      return;
+    }
 
-        fadeIntervalRef.current =
-          null;
+    clearAudioTimers();
+
+    let audio = audioRef.current;
+
+    if (!audio) {
+      audio = new Audio(WEDDING_HENNA_AUDIO);
+
+      audio.preload = "auto";
+
+      audioRef.current = audio;
+    }
+
+    audio.pause();
+
+    audio.currentTime = 0;
+
+    audio.volume = AUDIO_START_VOLUME;
+
+    const playPromise = audio.play();
+
+    scheduleRevealAudioStop();
+
+    if (playPromise && typeof playPromise.catch === "function") {
+      void playPromise.catch((error) => {
+        clearAudioTimers();
+
+        console.warn("Wedding and Henna reveal audio could not start", {
+          errorType: error instanceof Error ? error.name : "unknown",
+        });
+      });
+    }
+  };
+
+  const startRevealEffect = () => {
+    if (!hasWeddingHennaReveal) {
+      return;
+    }
+
+    clearEffectTimers();
+
+    setSpecialEffectVisible(true);
+
+    setSpecialEffectActive(false);
+
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        setSpecialEffectActive(true);
+      });
+    });
+
+    effectTimerRef.current = window.setTimeout(() => {
+      setSpecialEffectActive(false);
+
+      effectRemoveTimerRef.current = window.setTimeout(() => {
+        setSpecialEffectVisible(false);
+      }, 650);
+    }, EFFECT_END_MS);
+  };
+
+  useEffect(() => {
+    if (typeof Image === "undefined") {
+      return;
+    }
+
+    const preloadImage = (source: string) => {
+      const image = new Image();
+
+      image.src = source;
+
+      if (typeof image.decode === "function") {
+        void image.decode().catch(() => undefined);
       }
     };
 
-  const clearEffectTimers =
-    () => {
-      if (
-        effectTimerRef.current !==
-        null
-      ) {
-        window.clearTimeout(
-          effectTimerRef.current,
-        );
+    preloadImage(coverUrl);
 
-        effectTimerRef.current =
-          null;
-      }
+    preloadImage(insidePhotoUrl);
 
-      if (
-        effectRemoveTimerRef.current !==
-        null
-      ) {
-        window.clearTimeout(
-          effectRemoveTimerRef.current,
-        );
+    preloadImage(insideUrl);
+  }, [coverUrl, insidePhotoUrl, insideUrl]);
 
-        effectRemoveTimerRef.current =
-          null;
-      }
-    };
+  useEffect(() => {
+    if (!hasWeddingHennaReveal || typeof Audio === "undefined") {
+      return;
+    }
 
-  const scheduleRevealAudioStop =
-    () => {
+    const audio = new Audio();
+
+    audio.preload = "auto";
+
+    audio.src = WEDDING_HENNA_AUDIO;
+
+    audio.volume = AUDIO_START_VOLUME;
+
+    audio.load();
+
+    audioRef.current = audio;
+
+    return () => {
       clearAudioTimers();
-
-      fadeStartTimerRef.current =
-        window.setTimeout(
-          () => {
-            const fadeDuration =
-              AUDIO_STOP_MS -
-              AUDIO_FADE_START_MS;
-
-            const numberOfSteps =
-              Math.max(
-                1,
-                Math.ceil(
-                  fadeDuration /
-                    AUDIO_FADE_STEP_MS,
-                ),
-              );
-
-            let currentStep =
-              0;
-
-            fadeIntervalRef.current =
-              window.setInterval(
-                () => {
-                  const audio =
-                    audioRef.current;
-
-                  if (!audio) {
-                    if (
-                      fadeIntervalRef.current !==
-                      null
-                    ) {
-                      window.clearInterval(
-                        fadeIntervalRef.current,
-                      );
-
-                      fadeIntervalRef.current =
-                        null;
-                    }
-
-                    return;
-                  }
-
-                  currentStep +=
-                    1;
-
-                  const progress =
-                    Math.min(
-                      1,
-                      currentStep /
-                        numberOfSteps,
-                    );
-
-                  audio.volume =
-                    Math.max(
-                      0,
-                      AUDIO_START_VOLUME *
-                        (
-                          1 -
-                          progress
-                        ),
-                    );
-
-                  if (
-                    progress >=
-                      1 &&
-                    fadeIntervalRef.current !==
-                      null
-                  ) {
-                    window.clearInterval(
-                      fadeIntervalRef.current,
-                    );
-
-                    fadeIntervalRef.current =
-                      null;
-                  }
-                },
-                AUDIO_FADE_STEP_MS,
-              );
-          },
-          AUDIO_FADE_START_MS,
-        );
-
-      stopTimerRef.current =
-        window.setTimeout(
-          () => {
-            const audio =
-              audioRef.current;
-
-            if (audio) {
-              audio.pause();
-
-              audio.currentTime =
-                0;
-
-              audio.volume =
-                AUDIO_START_VOLUME;
-            }
-
-            if (
-              fadeIntervalRef.current !==
-              null
-            ) {
-              window.clearInterval(
-                fadeIntervalRef.current,
-              );
-
-              fadeIntervalRef.current =
-                null;
-            }
-          },
-          AUDIO_STOP_MS,
-        );
-    };
-
-  const playRevealAudioFromUserGesture =
-    () => {
-      if (
-        !hasWeddingHennaReveal
-      ) {
-        return;
-      }
-
-      clearAudioTimers();
-
-      let audio =
-        audioRef.current;
-
-      if (!audio) {
-        audio =
-          new Audio(
-            WEDDING_HENNA_AUDIO,
-          );
-
-        audio.preload =
-          'auto';
-
-        audioRef.current =
-          audio;
-      }
+      clearEffectTimers();
 
       audio.pause();
 
-      audio.currentTime =
-        0;
-
-      audio.volume =
-        AUDIO_START_VOLUME;
-
-      const playPromise =
-        audio.play();
-
-      scheduleRevealAudioStop();
-
-      if (
-        playPromise &&
-        typeof playPromise.catch ===
-          'function'
-      ) {
-        void playPromise.catch(
-          (error) => {
-            clearAudioTimers();
-
-            console.warn(
-              'Wedding and Henna reveal audio could not start',
-              {
-                errorType:
-                  error instanceof Error
-                    ? error.name
-                    : 'unknown',
-              },
-            );
-          },
-        );
-      }
-    };
-
-  const startRevealEffect =
-    () => {
-      if (
-        !hasWeddingHennaReveal
-      ) {
-        return;
-      }
-
-      clearEffectTimers();
-
-      setSpecialEffectVisible(
-        true,
-      );
-
-      setSpecialEffectActive(
-        false,
-      );
-
-      window.requestAnimationFrame(
-        () => {
-          window.requestAnimationFrame(
-            () => {
-              setSpecialEffectActive(
-                true,
-              );
-            },
-          );
-        },
-      );
-
-      effectTimerRef.current =
-        window.setTimeout(
-          () => {
-            setSpecialEffectActive(
-              false,
-            );
-
-            effectRemoveTimerRef.current =
-              window.setTimeout(
-                () => {
-                  setSpecialEffectVisible(
-                    false,
-                  );
-                },
-                650,
-              );
-          },
-          EFFECT_END_MS,
-        );
-    };
-
-  useEffect(
-    () => {
-      if (
-        typeof Image ===
-        'undefined'
-      ) {
-        return;
-      }
-
-      const preloadImage = (
-        source: string,
-      ) => {
-        const image =
-          new Image();
-
-        image.src =
-          source;
-
-        if (
-          typeof image.decode ===
-          'function'
-        ) {
-          void image.decode().catch(
-            () =>
-              undefined,
-          );
-        }
-      };
-
-      preloadImage(
-        coverUrl,
-      );
-
-      preloadImage(
-        insidePhotoUrl,
-      );
-
-      preloadImage(
-        insideUrl,
-      );
-    },
-    [
-      coverUrl,
-      insidePhotoUrl,
-      insideUrl,
-    ],
-  );
-
-  useEffect(
-    () => {
-      if (
-        !hasWeddingHennaReveal ||
-        typeof Audio ===
-          'undefined'
-      ) {
-        return;
-      }
-
-      const audio =
-        new Audio();
-
-      audio.preload =
-        'auto';
-
-      audio.src =
-        WEDDING_HENNA_AUDIO;
-
-      audio.volume =
-        AUDIO_START_VOLUME;
+      audio.removeAttribute("src");
 
       audio.load();
 
-      audioRef.current =
-        audio;
+      audioRef.current = null;
+    };
+  }, [hasWeddingHennaReveal]);
 
-      return () => {
-        clearAudioTimers();
-        clearEffectTimers();
+  const handleCoverLoad = (event: SyntheticEvent<HTMLImageElement>) => {
+    const image = event.currentTarget;
 
-        audio.pause();
-
-        audio.removeAttribute(
-          'src',
-        );
-
-        audio.load();
-
-        audioRef.current =
-          null;
-      };
-    },
-    [
-      hasWeddingHennaReveal,
-    ],
-  );
-
-  const handleCoverLoad = (
-    event:
-      SyntheticEvent<HTMLImageElement>,
-  ) => {
-    const image =
-      event.currentTarget;
-
-    if (
-      image.naturalWidth <=
-        0 ||
-      image.naturalHeight <=
-        0
-    ) {
+    if (image.naturalWidth <= 0 || image.naturalHeight <= 0) {
       return;
     }
 
-    setCoverAspectRatio(
-      image.naturalWidth /
-        image.naturalHeight,
-    );
+    setCoverAspectRatio(image.naturalWidth / image.naturalHeight);
   };
 
-  const handleStartReveal =
-    () => {
-      if (
-        hasStartedRef.current
-      ) {
-        return;
-      }
-
-      hasStartedRef.current =
-        true;
-
-      setRevealState(
-        'showing-cover',
-      );
-
-      void fetch(
-        `/api/share/${encodedToken}/open`,
-        {
-          method:
-            'POST',
-
-          cache:
-            'no-store',
-        },
-      ).catch(
-        () =>
-          null,
-      );
-    };
-
-  const handleOpenCard =
-    async () => {
-      if (
-        revealState !==
-          'showing-cover' ||
-        isOpeningRef.current
-      ) {
-        return;
-      }
-
-      isOpeningRef.current =
-        true;
-
-      if (
-        hasWeddingHennaReveal
-      ) {
-        playRevealAudioFromUserGesture();
-
-        setRevealState(
-          'preparing',
-        );
-
-        startRevealEffect();
-
-        await sleep(
-          CARD_OPEN_DELAY_MS,
-        );
-      }
-
-      setRevealState(
-        'opening',
-      );
-
-      await sleep(
-        CARD_OPEN_ANIMATION_MS,
-      );
-
-      setRevealState(
-        'open',
-      );
-
-      isOpeningRef.current =
-        false;
-    };
-
-  const handleCardKeyDown = (
-    event:
-      KeyboardEvent<HTMLDivElement>,
-  ) => {
-    if (
-      revealState !==
-      'showing-cover'
-    ) {
+  const handleStartReveal = () => {
+    if (hasStartedRef.current) {
       return;
     }
 
-    if (
-      event.key ===
-        'Enter' ||
-      event.key ===
-        ' '
-    ) {
+    hasStartedRef.current = true;
+
+    setRevealState("showing-cover");
+
+    void fetch(`/api/share/${encodedToken}/open`, {
+      method: "POST",
+
+      cache: "no-store",
+    }).catch(() => null);
+  };
+
+  const handleOpenCard = async () => {
+    if (revealState !== "showing-cover" || isOpeningRef.current) {
+      return;
+    }
+
+    isOpeningRef.current = true;
+
+    if (hasWeddingHennaReveal) {
+      playRevealAudioFromUserGesture();
+
+      setRevealState("preparing");
+
+      startRevealEffect();
+
+      await sleep(CARD_OPEN_DELAY_MS);
+    }
+
+    setRevealState("opening");
+
+    await sleep(CARD_OPEN_ANIMATION_MS);
+
+    setRevealState("open");
+
+    isOpeningRef.current = false;
+  };
+
+  const handleCardKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (revealState !== "showing-cover") {
+      return;
+    }
+
+    if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
 
       void handleOpenCard();
@@ -909,85 +539,50 @@ export default function HadiyadReveal({
 
   return (
     <main
-      className={`hadiyad-stage ${
-        hasCardStarted
-          ? 'has-card-started'
-          : ''
-      } ${
-        isShowingCover
-          ? 'is-showing-cover'
-          : ''
-      } ${
-        isPreparing
-          ? 'is-preparing'
-          : ''
-      } ${
-        isOpening
-          ? 'is-opening'
-          : ''
-      } ${
-        isOpen
-          ? 'is-open'
-          : ''
-      } ${
-        hasWeddingHennaReveal
-          ? 'has-wedding-henna-reveal'
-          : ''
-      }`}
+      className={`hadiyad-stage ${hasCardStarted ? "has-card-started" : ""} ${
+        isShowingCover ? "is-showing-cover" : ""
+      } ${isPreparing ? "is-preparing" : ""} ${isOpening ? "is-opening" : ""} ${
+        isOpen ? "is-open" : ""
+      } ${hasWeddingHennaReveal ? "has-wedding-henna-reveal" : ""}`}
     >
-      {specialEffectVisible &&
-        hasWeddingHennaReveal && (
-          <div
-            aria-hidden="true"
-            className={`hadiyad-special-reveal ${
-              specialEffectActive
-                ? 'is-active'
-                : ''
-            }`}
-          >
-            <div className="hadiyad-special-wash" />
+      {specialEffectVisible && hasWeddingHennaReveal && (
+        <div
+          aria-hidden="true"
+          className={`hadiyad-special-reveal ${
+            specialEffectActive ? "is-active" : ""
+          }`}
+        >
+          <div className="hadiyad-special-wash" />
 
-            <div className="hadiyad-special-ring hadiyad-special-ring-one" />
+          <div className="hadiyad-special-ring hadiyad-special-ring-one" />
 
-            <div className="hadiyad-special-ring hadiyad-special-ring-two" />
+          <div className="hadiyad-special-ring hadiyad-special-ring-two" />
 
-            <div className="hadiyad-special-bloom hadiyad-special-bloom-left" />
+          <div className="hadiyad-special-bloom hadiyad-special-bloom-left" />
 
-            <div className="hadiyad-special-bloom hadiyad-special-bloom-right" />
+          <div className="hadiyad-special-bloom hadiyad-special-bloom-right" />
 
-            {revealOrnaments.map(
-              (
-                ornament,
-                index,
-              ) => (
-                <span
-                  key={
-                    `${ornament.left}-${ornament.top}-${index}`
-                  }
-                  className="hadiyad-special-particle"
-                  style={
-                    {
-                      '--particle-left':
-                        ornament.left,
+          {revealOrnaments.map((ornament, index) => (
+            <span
+              key={`${ornament.left}-${ornament.top}-${index}`}
+              className="hadiyad-special-particle"
+              style={
+                {
+                  "--particle-left": ornament.left,
 
-                      '--particle-top':
-                        ornament.top,
+                  "--particle-top": ornament.top,
 
-                      '--particle-size':
-                        `${ornament.size}px`,
+                  "--particle-size": `${ornament.size}px`,
 
-                      '--particle-delay':
-                        `${ornament.delay}ms`,
+                  "--particle-delay": `${ornament.delay}ms`,
 
-                      '--particle-color':
-                        ornament.color,
-                    } as CSSProperties
-                  }
-                />
-              ),
-            )}
-          </div>
-        )}
+                  "--particle-color": ornament.color,
+                } as CSSProperties
+              }
+            />
+          ))}
+        </div>
+      )}
 
       <div
         aria-hidden="true"
@@ -999,47 +594,30 @@ export default function HadiyadReveal({
         className="hadiyad-ambient hadiyad-ambient-right"
       />
 
-      <div
-        aria-hidden="true"
-        className="hadiyad-pattern"
-      />
+      <div aria-hidden="true" className="hadiyad-pattern" />
 
       <header className="hadiyad-brand">
-        <div className="hadiyad-monogram">
-          H
-        </div>
+        <div className="hadiyad-monogram">H</div>
 
         <div>
-          <p className="hadiyad-brand-name">
-            HadiyadPay
-          </p>
+          <p className="hadiyad-brand-name">My Hadiyad</p>
 
-          <p className="hadiyad-brand-label">
-            {text.brandLabel}
-          </p>
+          <p className="hadiyad-brand-label">{text.brandLabel}</p>
         </div>
       </header>
 
       <section className="hadiyad-content">
         {isClosed && (
           <div className="hadiyad-intro">
-            <p className="hadiyad-eyebrow">
-              {text.eyebrow}
-            </p>
+            <p className="hadiyad-eyebrow">{text.eyebrow}</p>
 
-            <h1 className="hadiyad-title">
-              {text.closedTitle}
-            </h1>
+            <h1 className="hadiyad-title">{text.closedTitle}</h1>
 
-            <p className="hadiyad-message">
-              {text.closedMessage}
-            </p>
+            <p className="hadiyad-message">{text.closedMessage}</p>
 
             <button
               type="button"
-              onClick={
-                handleStartReveal
-              }
+              onClick={handleStartReveal}
               className="hadiyad-open-button"
             >
               {text.openButton}
@@ -1060,67 +638,35 @@ export default function HadiyadReveal({
                       : text.eyebrow}
               </p>
 
-              <h1 className="hadiyad-card-title">
-                {cardTitle}
-              </h1>
+              <h1 className="hadiyad-card-title">{cardTitle}</h1>
             </div>
 
             <div
               className={`hadiyad-card-stage ${
-                orientation ===
-                'portrait'
-                  ? 'is-portrait'
-                  : 'is-landscape'
+                orientation === "portrait" ? "is-portrait" : "is-landscape"
               }`}
             >
-              <div
-                aria-hidden="true"
-                className="hadiyad-card-glow"
-              />
+              <div aria-hidden="true" className="hadiyad-card-glow" />
 
               <div
                 className={`hadiyad-card-book ${
-                  isShowingCover
-                    ? 'is-interactive'
-                    : ''
+                  isShowingCover ? "is-interactive" : ""
                 }`}
-                style={
-                  cardBookStyle
-                }
-                role={
-                  isShowingCover
-                    ? 'button'
-                    : undefined
-                }
-                tabIndex={
-                  isShowingCover
-                    ? 0
-                    : -1
-                }
-                aria-label={
-                  isShowingCover
-                    ? text.tapToOpen
-                    : undefined
-                }
+                style={cardBookStyle}
+                role={isShowingCover ? "button" : undefined}
+                tabIndex={isShowingCover ? 0 : -1}
+                aria-label={isShowingCover ? text.tapToOpen : undefined}
                 onClick={() => {
-                  if (
-                    isShowingCover
-                  ) {
+                  if (isShowingCover) {
                     void handleOpenCard();
                   }
                 }}
-                onKeyDown={
-                  handleCardKeyDown
-                }
+                onKeyDown={handleCardKeyDown}
               >
                 <div className="hadiyad-inside-right">
                   <img
-                    src={
-                      insideUrl
-                    }
-                    alt={
-                      cardTitle
-                    }
+                    src={insideUrl}
+                    alt={cardTitle}
                     className="hadiyad-inside-image"
                     decoding="async"
                   />
@@ -1129,29 +675,20 @@ export default function HadiyadReveal({
                 <div className="hadiyad-cover-panel">
                   <div className="hadiyad-cover-front">
                     <img
-                      src={
-                        coverUrl
-                      }
+                      src={coverUrl}
                       alt=""
                       aria-hidden="true"
                       className="hadiyad-cover-image"
                       decoding="async"
-                      onLoad={
-                        handleCoverLoad
-                      }
+                      onLoad={handleCoverLoad}
                     />
 
-                    <div
-                      aria-hidden="true"
-                      className="hadiyad-cover-shine"
-                    />
+                    <div aria-hidden="true" className="hadiyad-cover-shine" />
                   </div>
 
                   <div className="hadiyad-cover-back">
                     <img
-                      src={
-                        insidePhotoUrl
-                      }
+                      src={insidePhotoUrl}
                       alt=""
                       aria-hidden="true"
                       className="hadiyad-inside-photo-image"
@@ -1165,16 +702,10 @@ export default function HadiyadReveal({
                   </div>
                 </div>
 
-                <div
-                  aria-hidden="true"
-                  className="hadiyad-card-spine"
-                />
+                <div aria-hidden="true" className="hadiyad-card-spine" />
 
                 {isPreparing && (
-                  <div
-                    aria-hidden="true"
-                    className="hadiyad-preparing-overlay"
-                  >
+                  <div aria-hidden="true" className="hadiyad-preparing-overlay">
                     <span className="hadiyad-preparing-pulse" />
                   </div>
                 )}
@@ -1187,63 +718,37 @@ export default function HadiyadReveal({
                     className="hadiyad-instruction-line"
                   />
 
-                  <p className="hadiyad-tap-title">
-                    {text.tapToOpen}
-                  </p>
+                  <p className="hadiyad-tap-title">{text.tapToOpen}</p>
 
-                  <p className="hadiyad-tap-hint">
-                    {text.tapHint}
-                  </p>
+                  <p className="hadiyad-tap-hint">{text.tapHint}</p>
                 </div>
               )}
 
-              {(isPreparing ||
-                isOpening) && (
-                <div
-                  aria-live="polite"
-                  className="hadiyad-opening-status"
-                >
-                  <span
-                    aria-hidden="true"
-                    className="hadiyad-opening-dot"
-                  />
+              {(isPreparing || isOpening) && (
+                <div aria-live="polite" className="hadiyad-opening-status">
+                  <span aria-hidden="true" className="hadiyad-opening-dot" />
 
-                  <span>
-                    {isPreparing
-                      ? text.preparing
-                      : text.opening}
-                  </span>
+                  <span>{isPreparing ? text.preparing : text.opening}</span>
                 </div>
               )}
             </div>
 
             {isOpen && (
               <div className="hadiyad-actions">
-                <p className="hadiyad-moment">
-                  {text.moment}
-                </p>
+                <p className="hadiyad-moment">{text.moment}</p>
 
-                <a
-                  href={
-                    downloadUrl
-                  }
-                  className="hadiyad-save-button"
-                >
+                <a href={downloadUrl} className="hadiyad-save-button">
                   {text.save}
                 </a>
 
-                <p className="hadiyad-save-hint">
-                  {text.saveHint}
-                </p>
+                <p className="hadiyad-save-hint">{text.saveHint}</p>
               </div>
             )}
           </div>
         )}
       </section>
 
-      <footer className="hadiyad-footer">
-        {text.footer}
-      </footer>
+      <footer className="hadiyad-footer">{text.footer}</footer>
 
       <style jsx global>{`
         .hadiyad-stage {
@@ -1254,28 +759,26 @@ export default function HadiyadReveal({
           overflow-x: hidden;
           isolation: isolate;
           color: #263e36;
-          background:
-            radial-gradient(
-              circle at 50% 28%,
-              rgba(255, 250, 239, 0.98),
-              rgba(244, 237, 223, 0.96) 42%,
-              rgba(226, 215, 194, 0.98) 100%
-            );
+          background: radial-gradient(
+            circle at 50% 28%,
+            rgba(255, 250, 239, 0.98),
+            rgba(244, 237, 223, 0.96) 42%,
+            rgba(226, 215, 194, 0.98) 100%
+          );
         }
 
         .hadiyad-stage::after {
-          content: '';
+          content: "";
           position: absolute;
           inset: 0;
           z-index: -1;
           pointer-events: none;
-          background:
-            linear-gradient(
-              180deg,
-              rgba(255, 255, 255, 0.22),
-              transparent 28%,
-              rgba(40, 83, 71, 0.08)
-            );
+          background: linear-gradient(
+            180deg,
+            rgba(255, 255, 255, 0.22),
+            transparent 28%,
+            rgba(40, 83, 71, 0.08)
+          );
         }
 
         .hadiyad-ambient {
@@ -1303,26 +806,12 @@ export default function HadiyadReveal({
           background: #e4c798;
         }
 
-        .has-card-started
-          .hadiyad-ambient-left {
-          transform:
-            translate3d(
-              4rem,
-              2rem,
-              0
-            )
-            scale(1.2);
+        .has-card-started .hadiyad-ambient-left {
+          transform: translate3d(4rem, 2rem, 0) scale(1.2);
         }
 
-        .has-card-started
-          .hadiyad-ambient-right {
-          transform:
-            translate3d(
-              -4rem,
-              -2rem,
-              0
-            )
-            scale(1.2);
+        .has-card-started .hadiyad-ambient-right {
+          transform: translate3d(-4rem, -2rem, 0) scale(1.2);
         }
 
         .hadiyad-pattern {
@@ -1346,14 +835,8 @@ export default function HadiyadReveal({
               rgba(40, 83, 71, 0.1) 51%,
               transparent 52%
             );
-          background-size:
-            72px 124px;
-          mask-image:
-            radial-gradient(
-              circle at center,
-              black,
-              transparent 72%
-            );
+          background-size: 72px 124px;
+          mask-image: radial-gradient(circle at center, black, transparent 72%);
         }
 
         .hadiyad-brand {
@@ -1363,8 +846,7 @@ export default function HadiyadReveal({
           align-items: center;
           justify-content: center;
           gap: 0.75rem;
-          padding:
-            1.4rem 1rem 0;
+          padding: 1.4rem 1rem 0;
         }
 
         .hadiyad-monogram {
@@ -1373,37 +855,26 @@ export default function HadiyadReveal({
           height: 2.7rem;
           align-items: center;
           justify-content: center;
-          border:
-            1px solid
-            rgba(184, 145, 81, 0.38);
+          border: 1px solid rgba(184, 145, 81, 0.38);
           border-radius: 1rem;
-          background:
-            rgba(255, 253, 248, 0.78);
-          box-shadow:
-            0 10px 30px
-            rgba(53, 73, 63, 0.12);
+          background: rgba(255, 253, 248, 0.78);
+          box-shadow: 0 10px 30px rgba(53, 73, 63, 0.12);
           color: #285347;
-          font-family:
-            Georgia,
-            serif;
+          font-family: Georgia, serif;
           font-size: 1.1rem;
           font-weight: 700;
-          backdrop-filter:
-            blur(14px);
+          backdrop-filter: blur(14px);
         }
 
         .hadiyad-brand-name {
           margin: 0;
-          font-family:
-            Georgia,
-            serif;
+          font-family: Georgia, serif;
           font-size: 1.1rem;
           line-height: 1;
         }
 
         .hadiyad-brand-label {
-          margin:
-            0.3rem 0 0;
+          margin: 0.3rem 0 0;
           color: #897b6c;
           font-size: 0.58rem;
           font-weight: 800;
@@ -1420,18 +891,14 @@ export default function HadiyadReveal({
           margin: 0 auto;
           align-items: center;
           justify-content: center;
-          padding:
-            2.5rem 1.25rem
-            3rem;
+          padding: 2.5rem 1.25rem 3rem;
         }
 
         .hadiyad-intro {
           width: 100%;
           max-width: 34rem;
           text-align: center;
-          animation:
-            intro-arrive
-            700ms ease both;
+          animation: intro-arrive 700ms ease both;
         }
 
         .hadiyad-eyebrow {
@@ -1445,29 +912,19 @@ export default function HadiyadReveal({
 
         .hadiyad-title {
           max-width: 32rem;
-          margin:
-            1rem auto 0;
+          margin: 1rem auto 0;
           color: #243d34;
-          font-family:
-            Georgia,
-            serif;
-          font-size:
-            clamp(
-              2.4rem,
-              8vw,
-              4.5rem
-            );
+          font-family: Georgia, serif;
+          font-size: clamp(2.4rem, 8vw, 4.5rem);
           font-weight: 400;
           line-height: 1.06;
-          letter-spacing:
-            -0.035em;
+          letter-spacing: -0.035em;
           text-wrap: balance;
         }
 
         .hadiyad-message {
           max-width: 29rem;
-          margin:
-            1.25rem auto 0;
+          margin: 1.25rem auto 0;
           color: #65726c;
           font-size: 1rem;
           line-height: 1.75;
@@ -1476,31 +933,18 @@ export default function HadiyadReveal({
 
         .hadiyad-open-button {
           display: inline-flex;
-          min-width:
-            min(
-              100%,
-              17rem
-            );
+          min-width: min(100%, 17rem);
           min-height: 3.65rem;
           margin-top: 2rem;
           align-items: center;
           justify-content: center;
           border: 0;
           border-radius: 1.15rem;
-          padding:
-            0.9rem 1.6rem;
+          padding: 0.9rem 1.6rem;
           cursor: pointer;
-          touch-action:
-            manipulation;
-          background:
-            linear-gradient(
-              135deg,
-              #315f51,
-              #1f4439
-            );
-          box-shadow:
-            0 18px 50px
-            rgba(40, 83, 71, 0.28);
+          touch-action: manipulation;
+          background: linear-gradient(135deg, #315f51, #1f4439);
+          box-shadow: 0 18px 50px rgba(40, 83, 71, 0.28);
           color: white;
           font-size: 0.78rem;
           font-weight: 900;
@@ -1509,31 +953,24 @@ export default function HadiyadReveal({
           transition:
             transform 180ms ease,
             box-shadow 180ms ease;
-          -webkit-tap-highlight-color:
-            transparent;
+          -webkit-tap-highlight-color: transparent;
         }
 
         .hadiyad-open-button:hover {
-          transform:
-            translateY(-3px);
-          box-shadow:
-            0 23px 55px
-            rgba(40, 83, 71, 0.32);
+          transform: translateY(-3px);
+          box-shadow: 0 23px 55px rgba(40, 83, 71, 0.32);
         }
 
         .hadiyad-open-button:focus-visible,
         .hadiyad-save-button:focus-visible,
         .hadiyad-card-book.is-interactive:focus-visible {
-          outline:
-            3px solid #285347;
+          outline: 3px solid #285347;
           outline-offset: 5px;
         }
 
         .hadiyad-result {
           width: 100%;
-          animation:
-            result-arrive
-            700ms ease both;
+          animation: result-arrive 700ms ease both;
         }
 
         .hadiyad-result-heading {
@@ -1541,18 +978,10 @@ export default function HadiyadReveal({
         }
 
         .hadiyad-card-title {
-          margin:
-            0.65rem 0 0;
+          margin: 0.65rem 0 0;
           color: #243d34;
-          font-family:
-            Georgia,
-            serif;
-          font-size:
-            clamp(
-              2rem,
-              7vw,
-              3.5rem
-            );
+          font-family: Georgia, serif;
+          font-size: clamp(2rem, 7vw, 3.5rem);
           font-weight: 400;
           line-height: 1.1;
           text-wrap: balance;
@@ -1561,17 +990,9 @@ export default function HadiyadReveal({
         .hadiyad-card-stage {
           position: relative;
           width: 100%;
-          margin:
-            1.75rem auto 0;
+          margin: 1.75rem auto 0;
           perspective: 2400px;
-          transition:
-            max-width 800ms
-            cubic-bezier(
-              0.16,
-              1,
-              0.3,
-              1
-            );
+          transition: max-width 800ms cubic-bezier(0.16, 1, 0.3, 1);
         }
 
         .hadiyad-card-stage.is-portrait {
@@ -1582,21 +1003,15 @@ export default function HadiyadReveal({
           max-width: 48rem;
         }
 
-        .is-preparing
-          .hadiyad-card-stage.is-portrait,
-        .is-opening
-          .hadiyad-card-stage.is-portrait,
-        .is-open
-          .hadiyad-card-stage.is-portrait {
+        .is-preparing .hadiyad-card-stage.is-portrait,
+        .is-opening .hadiyad-card-stage.is-portrait,
+        .is-open .hadiyad-card-stage.is-portrait {
           max-width: 58rem;
         }
 
-        .is-preparing
-          .hadiyad-card-stage.is-landscape,
-        .is-opening
-          .hadiyad-card-stage.is-landscape,
-        .is-open
-          .hadiyad-card-stage.is-landscape {
+        .is-preparing .hadiyad-card-stage.is-landscape,
+        .is-opening .hadiyad-card-stage.is-landscape,
+        .is-open .hadiyad-card-stage.is-landscape {
           max-width: 72rem;
         }
 
@@ -1608,25 +1023,18 @@ export default function HadiyadReveal({
           opacity: 0.7;
           filter: blur(55px);
           transform: scale(0.9);
-          background:
-            rgba(224, 181, 101, 0.5);
-          animation:
-            card-glow
-            2.8s ease-in-out
-            infinite;
+          background: rgba(224, 181, 101, 0.5);
+          animation: card-glow 2.8s ease-in-out infinite;
         }
 
-        .has-wedding-henna-reveal.is-preparing
-          .hadiyad-card-glow,
-        .has-wedding-henna-reveal.is-opening
-          .hadiyad-card-glow {
-          background:
-            radial-gradient(
-              circle,
-              rgba(205, 164, 93, 0.72),
-              rgba(126, 73, 81, 0.3) 46%,
-              transparent 72%
-            );
+        .has-wedding-henna-reveal.is-preparing .hadiyad-card-glow,
+        .has-wedding-henna-reveal.is-opening .hadiyad-card-glow {
+          background: radial-gradient(
+            circle,
+            rgba(205, 164, 93, 0.72),
+            rgba(126, 73, 81, 0.3) 46%,
+            transparent 72%
+          );
         }
 
         .hadiyad-card-book {
@@ -1634,50 +1042,23 @@ export default function HadiyadReveal({
           width: 50%;
           margin-left: 50%;
           border-radius: 2rem;
-          transform-style:
-            preserve-3d;
-          filter:
-            drop-shadow(
-              0 35px 55px
-              rgba(38, 62, 54, 0.24)
-            );
+          transform-style: preserve-3d;
+          filter: drop-shadow(0 35px 55px rgba(38, 62, 54, 0.24));
           transition:
             transform 220ms ease,
             filter 220ms ease;
-          animation:
-            card-book-arrive
-            850ms
-            cubic-bezier(
-              0.16,
-              1,
-              0.3,
-              1
-            )
-            both;
+          animation: card-book-arrive 850ms cubic-bezier(0.16, 1, 0.3, 1) both;
         }
 
-        .is-showing-cover
-          .hadiyad-card-book {
-          width:
-            min(
-              100%,
-              29rem
-            );
-          margin:
-            0 auto;
-          aspect-ratio:
-            var(
-              --cover-aspect-ratio,
-              0.82
-            );
+        .is-showing-cover .hadiyad-card-book {
+          width: min(100%, 29rem);
+          margin: 0 auto;
+          aspect-ratio: var(--cover-aspect-ratio, 0.82);
         }
 
-        .is-preparing
-          .hadiyad-card-book,
-        .is-opening
-          .hadiyad-card-book,
-        .is-open
-          .hadiyad-card-book {
+        .is-preparing .hadiyad-card-book,
+        .is-opening .hadiyad-card-book,
+        .is-open .hadiyad-card-book {
           width: 50%;
           margin-left: 50%;
           aspect-ratio: auto;
@@ -1687,50 +1068,29 @@ export default function HadiyadReveal({
 
         .hadiyad-card-book.is-interactive {
           cursor: pointer;
-          touch-action:
-            manipulation;
+          touch-action: manipulation;
           user-select: none;
-          -webkit-user-select:
-            none;
-          -webkit-tap-highlight-color:
-            transparent;
+          -webkit-user-select: none;
+          -webkit-tap-highlight-color: transparent;
           animation:
-            card-book-arrive
-              850ms
-              cubic-bezier(
-                0.16,
-                1,
-                0.3,
-                1
-              )
-              both,
-            card-breathe
-              3.6s
-              1.2s
-              ease-in-out
-              infinite;
+            card-book-arrive 850ms cubic-bezier(0.16, 1, 0.3, 1) both,
+            card-breathe 3.6s 1.2s ease-in-out infinite;
         }
 
         .hadiyad-card-book.is-interactive:hover {
-          transform:
-            translateY(-4px)
-            scale(1.008);
+          transform: translateY(-4px) scale(1.008);
         }
 
-        .is-showing-cover
-          .hadiyad-inside-right {
+        .is-showing-cover .hadiyad-inside-right {
           position: absolute;
           inset: 0;
           opacity: 0;
           pointer-events: none;
         }
 
-        .is-preparing
-          .hadiyad-inside-right,
-        .is-opening
-          .hadiyad-inside-right,
-        .is-open
-          .hadiyad-inside-right {
+        .is-preparing .hadiyad-inside-right,
+        .is-opening .hadiyad-inside-right,
+        .is-open .hadiyad-inside-right {
           opacity: 1;
         }
 
@@ -1739,14 +1099,10 @@ export default function HadiyadReveal({
           z-index: 1;
           width: 100%;
           overflow: hidden;
-          border:
-            0.5rem solid
-            rgba(255, 255, 255, 0.78);
+          border: 0.5rem solid rgba(255, 255, 255, 0.78);
           border-radius: 2rem;
           background: #fffaf0;
-          box-shadow:
-            inset 0 0 0 1px
-            rgba(181, 139, 75, 0.25);
+          box-shadow: inset 0 0 0 1px rgba(181, 139, 75, 0.25);
         }
 
         .hadiyad-inside-image {
@@ -1764,30 +1120,16 @@ export default function HadiyadReveal({
           z-index: 5;
           inset: 0;
           border-radius: 2rem;
-          transform-origin:
-            left center;
-          transform-style:
-            preserve-3d;
-          transform:
-            rotateY(0deg);
-          transition:
-            transform 1200ms
-            cubic-bezier(
-              0.65,
-              0,
-              0.22,
-              1
-            );
-          will-change:
-            transform;
+          transform-origin: left center;
+          transform-style: preserve-3d;
+          transform: rotateY(0deg);
+          transition: transform 1200ms cubic-bezier(0.65, 0, 0.22, 1);
+          will-change: transform;
         }
 
-        .is-opening
-          .hadiyad-cover-panel,
-        .is-open
-          .hadiyad-cover-panel {
-          transform:
-            rotateY(-180deg);
+        .is-opening .hadiyad-cover-panel,
+        .is-open .hadiyad-cover-panel {
+          transform: rotateY(-180deg);
         }
 
         .hadiyad-cover-front,
@@ -1795,14 +1137,10 @@ export default function HadiyadReveal({
           position: absolute;
           inset: 0;
           overflow: hidden;
-          border:
-            0.5rem solid
-            rgba(255, 255, 255, 0.82);
+          border: 0.5rem solid rgba(255, 255, 255, 0.82);
           border-radius: 2rem;
-          backface-visibility:
-            hidden;
-          -webkit-backface-visibility:
-            hidden;
+          backface-visibility: hidden;
+          -webkit-backface-visibility: hidden;
         }
 
         .hadiyad-cover-front {
@@ -1813,11 +1151,8 @@ export default function HadiyadReveal({
         .hadiyad-cover-back {
           z-index: 1;
           background: #fffaf0;
-          transform:
-            rotateY(180deg);
-          box-shadow:
-            inset 0 0 45px
-            rgba(136, 95, 40, 0.12);
+          transform: rotateY(180deg);
+          box-shadow: inset 0 0 45px rgba(136, 95, 40, 0.12);
         }
 
         .hadiyad-cover-image,
@@ -1844,19 +1179,14 @@ export default function HadiyadReveal({
           position: absolute;
           inset: 0;
           pointer-events: none;
-          background:
-            linear-gradient(
-              115deg,
-              transparent 20%,
-              rgba(255, 255, 255, 0.28) 42%,
-              transparent 62%
-            );
-          transform:
-            translateX(-110%);
-          animation:
-            cover-shine
-            1500ms 350ms
-            ease-out both;
+          background: linear-gradient(
+            115deg,
+            transparent 20%,
+            rgba(255, 255, 255, 0.28) 42%,
+            transparent 62%
+          );
+          transform: translateX(-110%);
+          animation: cover-shine 1500ms 350ms ease-out both;
         }
 
         .hadiyad-inside-photo-finish {
@@ -1864,9 +1194,7 @@ export default function HadiyadReveal({
           inset: 0;
           pointer-events: none;
           border-radius: 1.5rem;
-          box-shadow:
-            inset -18px 0 30px
-            rgba(83, 57, 26, 0.08);
+          box-shadow: inset -18px 0 30px rgba(83, 57, 26, 0.08);
         }
 
         .hadiyad-card-spine {
@@ -1878,21 +1206,17 @@ export default function HadiyadReveal({
           width: 4px;
           border-radius: 999px;
           opacity: 0;
-          background:
-            linear-gradient(
-              180deg,
-              transparent,
-              rgba(82, 59, 29, 0.34),
-              transparent
-            );
-          transition:
-            opacity 500ms ease;
+          background: linear-gradient(
+            180deg,
+            transparent,
+            rgba(82, 59, 29, 0.34),
+            transparent
+          );
+          transition: opacity 500ms ease;
         }
 
-        .is-opening
-          .hadiyad-card-spine,
-        .is-open
-          .hadiyad-card-spine {
+        .is-opening .hadiyad-card-spine,
+        .is-open .hadiyad-card-spine {
           opacity: 1;
         }
 
@@ -1905,37 +1229,25 @@ export default function HadiyadReveal({
           justify-content: center;
           border-radius: inherit;
           pointer-events: none;
-          background:
-            radial-gradient(
-              circle at center,
-              rgba(218, 181, 112, 0.14),
-              transparent 60%
-            );
+          background: radial-gradient(
+            circle at center,
+            rgba(218, 181, 112, 0.14),
+            transparent 60%
+          );
         }
 
         .hadiyad-preparing-pulse {
           width: 3rem;
           height: 3rem;
-          border:
-            1px solid
-            rgba(192, 151, 83, 0.55);
+          border: 1px solid rgba(192, 151, 83, 0.55);
           border-radius: 999px;
-          animation:
-            preparing-pulse
-            1200ms ease-out
-            infinite;
+          animation: preparing-pulse 1200ms ease-out infinite;
         }
 
         .hadiyad-tap-instruction {
-          width:
-            min(
-              100%,
-              31rem
-            );
-          margin:
-            1.45rem auto 0;
-          padding:
-            0 0.75rem;
+          width: min(100%, 31rem);
+          margin: 1.45rem auto 0;
+          padding: 0 0.75rem;
           text-align: center;
         }
 
@@ -1943,15 +1255,8 @@ export default function HadiyadReveal({
           display: block;
           width: 3rem;
           height: 1px;
-          margin:
-            0 auto 0.9rem;
-          background:
-            linear-gradient(
-              90deg,
-              transparent,
-              #b4823d,
-              transparent
-            );
+          margin: 0 auto 0.9rem;
+          background: linear-gradient(90deg, transparent, #b4823d, transparent);
         }
 
         .hadiyad-tap-title {
@@ -1965,12 +1270,9 @@ export default function HadiyadReveal({
         }
 
         .hadiyad-tap-hint {
-          margin:
-            0.6rem 0 0;
+          margin: 0.6rem 0 0;
           color: #52655d;
-          font-family:
-            Georgia,
-            serif;
+          font-family: Georgia, serif;
           font-size: 1.05rem;
           line-height: 1.5;
         }
@@ -1992,34 +1294,20 @@ export default function HadiyadReveal({
           height: 0.5rem;
           border-radius: 999px;
           background: #b4823d;
-          animation:
-            opening-dot
-            1.4s ease-out
-            infinite;
+          animation: opening-dot 1.4s ease-out infinite;
         }
 
         .hadiyad-actions {
-          width:
-            min(
-              100%,
-              29rem
-            );
-          margin:
-            2.1rem auto 0;
+          width: min(100%, 29rem);
+          margin: 2.1rem auto 0;
           text-align: center;
-          animation:
-            actions-arrive
-            700ms 250ms
-            ease both;
+          animation: actions-arrive 700ms 250ms ease both;
         }
 
         .hadiyad-moment {
-          margin:
-            0 0 1rem;
+          margin: 0 0 1rem;
           color: #364d44;
-          font-family:
-            Georgia,
-            serif;
+          font-family: Georgia, serif;
           font-size: 1.35rem;
         }
 
@@ -2030,17 +1318,9 @@ export default function HadiyadReveal({
           align-items: center;
           justify-content: center;
           border-radius: 1.15rem;
-          padding:
-            0.9rem 1.4rem;
-          background:
-            linear-gradient(
-              135deg,
-              #315f51,
-              #1f4439
-            );
-          box-shadow:
-            0 16px 40px
-            rgba(40, 83, 71, 0.23);
+          padding: 0.9rem 1.4rem;
+          background: linear-gradient(135deg, #315f51, #1f4439);
+          box-shadow: 0 16px 40px rgba(40, 83, 71, 0.23);
           color: white;
           font-size: 0.88rem;
           font-weight: 800;
@@ -2048,8 +1328,7 @@ export default function HadiyadReveal({
         }
 
         .hadiyad-save-hint {
-          margin:
-            0.8rem 0 0;
+          margin: 0.8rem 0 0;
           color: #747f79;
           font-size: 0.82rem;
           line-height: 1.6;
@@ -2058,8 +1337,7 @@ export default function HadiyadReveal({
         .hadiyad-footer {
           position: relative;
           z-index: 12;
-          padding:
-            0 1rem 1.4rem;
+          padding: 0 1rem 1.4rem;
           color: #918778;
           font-size: 0.68rem;
           font-weight: 700;
@@ -2079,19 +1357,16 @@ export default function HadiyadReveal({
           position: absolute;
           inset: 0;
           opacity: 0;
-          background:
-            radial-gradient(
-              circle at 50% 48%,
-              rgba(207, 172, 107, 0.32),
-              rgba(121, 66, 73, 0.14) 34%,
-              transparent 70%
-            );
-          transition:
-            opacity 850ms ease;
+          background: radial-gradient(
+            circle at 50% 48%,
+            rgba(207, 172, 107, 0.32),
+            rgba(121, 66, 73, 0.14) 34%,
+            transparent 70%
+          );
+          transition: opacity 850ms ease;
         }
 
-        .hadiyad-special-reveal.is-active
-          .hadiyad-special-wash {
+        .hadiyad-special-reveal.is-active .hadiyad-special-wash {
           opacity: 1;
         }
 
@@ -2101,9 +1376,7 @@ export default function HadiyadReveal({
           top: 50%;
           border-radius: 999px;
           opacity: 0.72;
-          transform:
-            translate(-50%, -50%)
-            scale(0.35);
+          transform: translate(-50%, -50%) scale(0.35);
           transition:
             transform 1800ms ease-out,
             opacity 1800ms ease;
@@ -2112,25 +1385,18 @@ export default function HadiyadReveal({
         .hadiyad-special-ring-one {
           width: 22rem;
           height: 22rem;
-          border:
-            1px solid
-            rgba(194, 154, 88, 0.46);
+          border: 1px solid rgba(194, 154, 88, 0.46);
         }
 
         .hadiyad-special-ring-two {
           width: 15rem;
           height: 15rem;
-          border:
-            1px solid
-            rgba(127, 75, 85, 0.38);
+          border: 1px solid rgba(127, 75, 85, 0.38);
         }
 
-        .hadiyad-special-reveal.is-active
-          .hadiyad-special-ring {
+        .hadiyad-special-reveal.is-active .hadiyad-special-ring {
           opacity: 0;
-          transform:
-            translate(-50%, -50%)
-            scale(2.4);
+          transform: translate(-50%, -50%) scale(2.4);
         }
 
         .hadiyad-special-bloom {
@@ -2148,131 +1414,102 @@ export default function HadiyadReveal({
 
         .hadiyad-special-bloom-left {
           left: -11rem;
-          background:
-            radial-gradient(
-              circle,
-              rgba(128, 72, 79, 0.74),
-              transparent 68%
-            );
+          background: radial-gradient(
+            circle,
+            rgba(128, 72, 79, 0.74),
+            transparent 68%
+          );
         }
 
         .hadiyad-special-bloom-right {
           right: -11rem;
-          background:
-            radial-gradient(
-              circle,
-              rgba(194, 150, 83, 0.72),
-              transparent 68%
-            );
+          background: radial-gradient(
+            circle,
+            rgba(194, 150, 83, 0.72),
+            transparent 68%
+          );
         }
 
-        .hadiyad-special-reveal.is-active
-          .hadiyad-special-bloom {
+        .hadiyad-special-reveal.is-active .hadiyad-special-bloom {
           opacity: 0.3;
-          transform:
-            translateY(-8rem)
-            scale(1.25);
+          transform: translateY(-8rem) scale(1.25);
         }
 
         .hadiyad-special-particle {
           position: absolute;
-          left:
-            var(--particle-left);
-          top:
-            var(--particle-top);
-          width:
-            var(--particle-size);
-          height:
-            var(--particle-size);
-          border-radius:
-            999px 999px 999px 0;
+          left: var(--particle-left);
+          top: var(--particle-top);
+          width: var(--particle-size);
+          height: var(--particle-size);
+          border-radius: 999px 999px 999px 0;
           opacity: 0.74;
-          background:
-            var(--particle-color);
-          transform:
-            rotate(45deg);
+          background: var(--particle-color);
+          transform: rotate(45deg);
           transition:
             transform 1700ms ease-out,
             opacity 1700ms ease;
-          transition-delay:
-            var(--particle-delay);
+          transition-delay: var(--particle-delay);
         }
 
-        .hadiyad-special-reveal.is-active
-          .hadiyad-special-particle {
+        .hadiyad-special-reveal.is-active .hadiyad-special-particle {
           opacity: 0;
-          transform:
-            translateY(-11rem)
-            rotate(165deg)
-            scale(0.2);
+          transform: translateY(-11rem) rotate(165deg) scale(0.2);
         }
 
         @keyframes intro-arrive {
           from {
             opacity: 0;
-            transform:
-              translateY(20px);
+            transform: translateY(20px);
           }
 
           to {
             opacity: 1;
-            transform:
-              translateY(0);
+            transform: translateY(0);
           }
         }
 
         @keyframes result-arrive {
           from {
             opacity: 0;
-            transform:
-              translateY(28px);
+            transform: translateY(28px);
           }
 
           to {
             opacity: 1;
-            transform:
-              translateY(0);
+            transform: translateY(0);
           }
         }
 
         @keyframes card-book-arrive {
           from {
             opacity: 0;
-            transform:
-              translateY(45px)
-              scale(0.88);
+            transform: translateY(45px) scale(0.88);
           }
 
           to {
             opacity: 1;
-            transform:
-              translateY(0)
-              scale(1);
+            transform: translateY(0) scale(1);
           }
         }
 
         @keyframes card-breathe {
           0%,
           100% {
-            transform:
-              translateY(0);
+            transform: translateY(0);
           }
 
           50% {
-            transform:
-              translateY(-3px);
+            transform: translateY(-3px);
           }
         }
 
         @keyframes cover-shine {
           from {
-            transform:
-              translateX(-110%);
+            transform: translateX(-110%);
           }
 
           to {
-            transform:
-              translateX(110%);
+            transform: translateX(110%);
           }
         }
 
@@ -2280,70 +1517,56 @@ export default function HadiyadReveal({
           0%,
           100% {
             opacity: 0.55;
-            transform:
-              scale(0.9);
+            transform: scale(0.9);
           }
 
           50% {
             opacity: 0.85;
-            transform:
-              scale(1.08);
+            transform: scale(1.08);
           }
         }
 
         @keyframes opening-dot {
           from {
-            box-shadow:
-              0 0 0 0
-              rgba(180, 130, 61, 0.42);
+            box-shadow: 0 0 0 0 rgba(180, 130, 61, 0.42);
           }
 
           to {
-            box-shadow:
-              0 0 0 12px
-              rgba(180, 130, 61, 0);
+            box-shadow: 0 0 0 12px rgba(180, 130, 61, 0);
           }
         }
 
         @keyframes preparing-pulse {
           from {
             opacity: 0.85;
-            transform:
-              scale(0.68);
+            transform: scale(0.68);
           }
 
           to {
             opacity: 0;
-            transform:
-              scale(1.4);
+            transform: scale(1.4);
           }
         }
 
         @keyframes actions-arrive {
           from {
             opacity: 0;
-            transform:
-              translateY(18px);
+            transform: translateY(18px);
           }
 
           to {
             opacity: 1;
-            transform:
-              translateY(0);
+            transform: translateY(0);
           }
         }
 
-        @media (
-          max-width: 720px
-        ) {
+        @media (max-width: 720px) {
           .hadiyad-brand {
             padding-top: 1rem;
           }
 
           .hadiyad-content {
-            padding:
-              1.6rem 0.5rem
-              2rem;
+            padding: 1.6rem 0.5rem 2rem;
           }
 
           .hadiyad-intro {
@@ -2355,17 +1578,11 @@ export default function HadiyadReveal({
           }
 
           .hadiyad-result-heading {
-            padding:
-              0 0.75rem;
+            padding: 0 0.75rem;
           }
 
           .hadiyad-card-title {
-            font-size:
-              clamp(
-                1.65rem,
-                7vw,
-                2.5rem
-              );
+            font-size: clamp(1.65rem, 7vw, 2.5rem);
           }
 
           /*
@@ -2375,11 +1592,7 @@ export default function HadiyadReveal({
            * gebruiken exact dezelfde stage.
            */
           .hadiyad-card-stage {
-            width:
-              min(
-                96vw,
-                44rem
-              );
+            width: min(96vw, 44rem);
             max-width: none;
             margin-top: 1.35rem;
             perspective: 1600px;
@@ -2387,55 +1600,29 @@ export default function HadiyadReveal({
           }
 
           .hadiyad-card-stage.is-landscape {
-            width:
-              min(
-                96vw,
-                52rem
-              );
+            width: min(96vw, 52rem);
             max-width: none;
           }
 
-          .is-showing-cover
-            .hadiyad-card-stage {
-            width:
-              min(
-                86vw,
-                25rem
-              );
+          .is-showing-cover .hadiyad-card-stage {
+            width: min(86vw, 25rem);
           }
 
-          .is-preparing
-            .hadiyad-card-stage,
-          .is-opening
-            .hadiyad-card-stage,
-          .is-open
-            .hadiyad-card-stage {
-            width:
-              min(
-                96vw,
-                44rem
-              );
+          .is-preparing .hadiyad-card-stage,
+          .is-opening .hadiyad-card-stage,
+          .is-open .hadiyad-card-stage {
+            width: min(96vw, 44rem);
           }
 
-          .is-preparing
-            .hadiyad-card-stage.is-landscape,
-          .is-opening
-            .hadiyad-card-stage.is-landscape,
-          .is-open
-            .hadiyad-card-stage.is-landscape {
-            width:
-              min(
-                96vw,
-                52rem
-              );
+          .is-preparing .hadiyad-card-stage.is-landscape,
+          .is-opening .hadiyad-card-stage.is-landscape,
+          .is-open .hadiyad-card-stage.is-landscape {
+            width: min(96vw, 52rem);
           }
 
-          .is-preparing
-            .hadiyad-card-book,
-          .is-opening
-            .hadiyad-card-book,
-          .is-open
-            .hadiyad-card-book {
+          .is-preparing .hadiyad-card-book,
+          .is-opening .hadiyad-card-book,
+          .is-open .hadiyad-card-book {
             width: 50%;
             margin-left: 50%;
             aspect-ratio: auto;
@@ -2443,19 +1630,14 @@ export default function HadiyadReveal({
             transition: none;
           }
 
-          .is-showing-cover
-            .hadiyad-card-book {
+          .is-showing-cover .hadiyad-card-book {
             width: 100%;
             margin: 0;
           }
 
           .hadiyad-card-book {
             border-radius: 1.15rem;
-            filter:
-              drop-shadow(
-                0 18px 28px
-                rgba(38, 62, 54, 0.2)
-              );
+            filter: drop-shadow(0 18px 28px rgba(38, 62, 54, 0.2));
           }
 
           .hadiyad-card-book.is-interactive:hover,
@@ -2495,14 +1677,7 @@ export default function HadiyadReveal({
            * tijdens de eigenlijke draai.
            */
           .hadiyad-cover-panel {
-            transition:
-              transform 1050ms
-              cubic-bezier(
-                0.65,
-                0,
-                0.22,
-                1
-              );
+            transition: transform 1050ms cubic-bezier(0.65, 0, 0.22, 1);
           }
 
           .hadiyad-special-bloom {
@@ -2510,21 +1685,18 @@ export default function HadiyadReveal({
           }
 
           .hadiyad-special-ring {
-            transition-duration:
-              1300ms;
+            transition-duration: 1300ms;
           }
 
           .hadiyad-special-particle {
             box-shadow: none;
-            transition-duration:
-              1200ms;
+            transition-duration: 1200ms;
           }
 
           .hadiyad-tap-instruction {
             width: 100%;
             margin-top: 1.25rem;
-            padding:
-              0 1rem;
+            padding: 0 1rem;
           }
 
           .hadiyad-opening-status {
@@ -2533,14 +1705,11 @@ export default function HadiyadReveal({
 
           .hadiyad-actions {
             margin-top: 1.6rem;
-            padding:
-              0 0.75rem;
+            padding: 0 0.75rem;
           }
         }
 
-        @media (
-          max-width: 420px
-        ) {
+        @media (max-width: 420px) {
           .hadiyad-content {
             padding-left: 0.25rem;
             padding-right: 0.25rem;
@@ -2551,27 +1720,18 @@ export default function HadiyadReveal({
           }
         }
 
-        @media (
-          prefers-reduced-motion:
-          reduce
-        ) {
+        @media (prefers-reduced-motion: reduce) {
           .hadiyad-stage *,
           .hadiyad-stage *::before,
           .hadiyad-stage *::after {
-            animation-duration:
-              0.01ms !important;
-            animation-iteration-count:
-              1 !important;
-            transition-duration:
-              0.01ms !important;
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
           }
 
-          .is-opening
-            .hadiyad-cover-panel,
-          .is-open
-            .hadiyad-cover-panel {
-            transform:
-              rotateY(-180deg);
+          .is-opening .hadiyad-cover-panel,
+          .is-open .hadiyad-cover-panel {
+            transform: rotateY(-180deg);
           }
 
           .hadiyad-special-reveal {

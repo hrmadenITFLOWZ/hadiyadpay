@@ -536,7 +536,11 @@ export default function CardBuilder({
     const referencedUrls = new Set<string>();
 
     for (const snapshot of [editorState.draft, ...editorState.history]) {
-      const sources = [snapshot.front.photo?.src, snapshot.inside.photo?.src];
+      const sources = [
+        snapshot.front.photo?.src,
+        snapshot.insideLeft.photo?.src,
+        snapshot.inside.photo?.src,
+      ];
 
       for (const source of sources) {
         if (source?.startsWith("blob:")) {
@@ -650,6 +654,10 @@ export default function CardBuilder({
 
         rotation: 0,
 
+        frameX: 50,
+        frameY: 50,
+        frameWidth: 42,
+        frameHeight: 42,
         frameSize: "large",
 
         requiresReselection: false,
@@ -719,6 +727,113 @@ export default function CardBuilder({
     setSelectedStickerId(null);
     setSelectedLayer("text");
   };
+  const handleAddLayoutText = (
+    layoutSlot: "single" | "top" | "middle" | "bottom",
+  ) => {
+    /*
+     * Voorkom dat hetzelfde Opmaak-slot
+     * meer dan één tekstbox krijgt.
+     */
+    const existingTextBox = activeSideData.textBoxes.find(
+      (textBox) => textBox.layoutSlot === layoutSlot,
+    );
+
+    if (existingTextBox) {
+      setSelectedTextBoxId(existingTextBox.id);
+      setSelectedStickerId(null);
+      setSelectedLayer("text");
+      setActiveTool("text");
+
+      return;
+    }
+
+    const randomPart =
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+    const textBoxId = `layout-text-${layoutSlot}-${randomPart}`;
+
+    const highestZIndex = Math.max(
+      0,
+      ...activeSideData.textBoxes.map((textBox) => textBox.zIndex),
+    );
+
+    /*
+     * De positie komt overeen met het midden
+     * van het bijbehorende gestippelde slot.
+     */
+    const slotPosition = {
+      single: {
+        x: 50,
+        y: 50,
+        width: 86,
+        height: 86,
+      },
+
+      top: {
+        x: 50,
+        y: 19.5,
+        width: 86,
+        height: 25,
+      },
+
+      middle: {
+        x: 50,
+        y: 50,
+        width: 86,
+        height: 25,
+      },
+
+      bottom: {
+        x: 50,
+        y: 80.5,
+        width: 86,
+        height: 25,
+      },
+    }[layoutSlot];
+
+    const textBox: EditorTextBox = {
+      id: textBoxId,
+
+      value: "",
+
+      x: slotPosition.x,
+      y: slotPosition.y,
+      width: slotPosition.width,
+      height: slotPosition.height,
+
+      scale: 1,
+      rotation: 0,
+
+      verticalAlign: "middle",
+      layoutSlot,
+
+      zIndex: highestZIndex + 1,
+
+      style: {
+        color: "#000000",
+        align: "center",
+        size: 30,
+
+        family: "fuzzy-bubbles",
+
+        bold: false,
+        italic: false,
+        underline: false,
+      },
+    };
+
+    commitAction({
+      type: "ADD_TEXT_BOX",
+      textBox,
+    });
+
+    setSelectedTextBoxId(textBoxId);
+    setSelectedStickerId(null);
+    setSelectedLayer("text");
+    setActiveTool("text");
+  };
   const handleAddTextBox = () => {
     const randomPart =
       typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
@@ -741,6 +856,7 @@ export default function CardBuilder({
       y: 50,
 
       width: 62,
+      height: 18,
 
       scale: 1,
       rotation: 0,
@@ -1576,6 +1692,7 @@ export default function CardBuilder({
                     setSelectedTextBoxId(null);
                     setActiveTool(null);
                   }}
+                  onRequestLayoutText={handleAddLayoutText}
                   onRequestPhoto={() => {
                     setActiveTool("photo");
                     setSelectedLayer("photo");
@@ -1707,6 +1824,7 @@ export default function CardBuilder({
                     setSelectedTextBoxId(null);
                     setActiveTool(null);
                   }}
+                  onRequestLayoutText={handleAddLayoutText}
                   onRequestPhoto={() => {
                     setActiveTool("photo");
                     setSelectedLayer("photo");

@@ -91,6 +91,10 @@ function createFallbackPhotoLayer(): EditorPhotoLayer {
 
     rotation: 0,
 
+    frameX: 50,
+    frameY: 50,
+    frameWidth: 42,
+    frameHeight: 42,
     frameSize: "large",
 
     requiresReselection: false,
@@ -372,6 +376,8 @@ function parseSide(
 
             width: boundedNumber(rawTextBox.width, 12, 92, 62),
 
+            height: boundedNumber(rawTextBox.height, 8, 92, 18),
+
             scale: boundedNumber(rawTextBox.scale, 0.4, 3, 1),
 
             rotation: boundedNumber(rawTextBox.rotation, -180, 180, 0),
@@ -382,6 +388,13 @@ function parseSide(
                 ? rawTextBox.verticalAlign
                 : "middle",
 
+            layoutSlot:
+              rawTextBox.layoutSlot === "single" ||
+              rawTextBox.layoutSlot === "top" ||
+              rawTextBox.layoutSlot === "middle" ||
+              rawTextBox.layoutSlot === "bottom"
+                ? rawTextBox.layoutSlot
+                : undefined,
             zIndex: boundedInteger(rawTextBox.zIndex, 1, 1000, index + 1),
 
             style,
@@ -420,7 +433,15 @@ function parseSide(
 
         y: boundedNumber(value.photo.y, 0, 100, 50),
 
-        rotation: boundedNumber(value.photo.rotation, -30, 30, 0),
+        rotation: boundedNumber(value.photo.rotation, -180, 180, 0),
+
+        frameX: boundedNumber(value.photo.frameX, 0, 100, 50),
+
+        frameY: boundedNumber(value.photo.frameY, 0, 100, 50),
+
+        frameWidth: boundedNumber(value.photo.frameWidth, 12, 92, 42),
+
+        frameHeight: boundedNumber(value.photo.frameHeight, 12, 92, 42),
 
         frameSize: parsePhotoFrameSize(value.photo.frameSize),
 
@@ -536,6 +557,8 @@ export function serializeEditorDraft(
 
       width: boundedNumber(textBox.width, 12, 92, 62),
 
+      height: boundedNumber(textBox.height, 8, 92, 18),
+
       scale: boundedNumber(textBox.scale, 0.4, 3, 1),
 
       rotation: boundedNumber(textBox.rotation, -180, 180, 0),
@@ -545,6 +568,13 @@ export function serializeEditorDraft(
           ? textBox.verticalAlign
           : "middle",
 
+      layoutSlot:
+        textBox.layoutSlot === "single" ||
+        textBox.layoutSlot === "top" ||
+        textBox.layoutSlot === "middle" ||
+        textBox.layoutSlot === "bottom"
+          ? textBox.layoutSlot
+          : undefined,
       zIndex: boundedInteger(textBox.zIndex, 1, 1000, 1),
 
       style: textBox.style,
@@ -567,6 +597,11 @@ export function serializeEditorDraft(
           y: side.photo.y,
 
           rotation: side.photo.rotation,
+
+          frameX: side.photo.frameX,
+          frameY: side.photo.frameY,
+          frameWidth: side.photo.frameWidth,
+          frameHeight: side.photo.frameHeight,
 
           frameSize: side.photo.frameSize,
         }

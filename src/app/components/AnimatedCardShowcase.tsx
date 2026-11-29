@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import Link from 'next/link';
 
@@ -232,7 +232,7 @@ function ShowcaseCard({
               <span
                 aria-hidden="true"
               >
-                →
+                â†’
               </span>
             </span>
           </div>
@@ -246,7 +246,7 @@ function ShowcaseCard({
           </h3>
 
           <p className="mt-1 text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-[#8b8179]">
-            HadiyadPay
+            My Hadiyad
           </p>
         </div>
       </Link>
@@ -316,7 +316,7 @@ export default function AnimatedCardShowcase() {
           <span
             aria-hidden="true"
           >
-            →
+            â†’
           </span>
         </Link>
       </div>
@@ -374,7 +374,7 @@ export default function AnimatedCardShowcase() {
 
       <div className="mx-auto mt-9 flex w-full max-w-7xl justify-center px-5 sm:px-8 md:mt-2">
         <p className="text-center text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-[#968c83]">
-          Birthday · Wedding · Henna · Eid · Heritage · Milestones
+          Birthday Â· Wedding Â· Henna Â· Eid Â· Heritage Â· Milestones
         </p>
       </div>
     </section>

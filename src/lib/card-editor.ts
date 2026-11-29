@@ -109,6 +109,7 @@ export interface EditorTextBox {
    * Breedte als percentage van het kaartcanvas.
    */
   width: number;
+  height: number;
 
   /*
    * Schaal en rotatie van de tekstbox.
@@ -116,6 +117,11 @@ export interface EditorTextBox {
   scale: number;
   rotation: number;
   verticalAlign: "top" | "middle" | "bottom";
+  /*
+   * Verwijst naar het Opmaak-slot waaruit deze tekstbox
+   * is ontstaan. Vrij toegevoegde tekst heeft geen slot.
+   */
+  layoutSlot?: "single" | "top" | "middle" | "bottom";
 
   /*
    * Volgorde ten opzichte van andere tekstboxen.
@@ -135,6 +141,7 @@ export type EditorTextBoxChanges = Partial<
     | "x"
     | "y"
     | "width"
+    | "height"
     | "scale"
     | "rotation"
     | "verticalAlign"
@@ -152,9 +159,33 @@ export interface EditorPhotoLayer {
   x: number;
   y: number;
   rotation: number;
+  /*
+   * Positie en afmetingen van het volledige foto-object
+   * als percentage van de fysieke kaartpagina.
+   *
+   * x/y blijven de uitsnedepositie binnen het frame.
+   */
+  frameX: number;
+  frameY: number;
+  frameWidth: number;
+  frameHeight: number;
   frameSize: EditorPhotoFrameSize;
 }
 
+export type EditorPhotoChanges = Partial<
+  Pick<
+    EditorPhotoLayer,
+    | "scale"
+    | "x"
+    | "y"
+    | "rotation"
+    | "frameSize"
+    | "frameX"
+    | "frameY"
+    | "frameWidth"
+    | "frameHeight"
+  >
+>;
 export interface EditorSticker {
   /*
    * Unieke ID voor deze stickerinstantie.
@@ -423,10 +454,7 @@ export type EditorAction =
   | {
       type: "ADJUST_PHOTO";
 
-      changes: Partial<
-        Pick<EditorPhotoLayer, "scale" | "x" | "y" | "rotation" | "frameSize">
-      >;
-
+      changes: EditorPhotoChanges;
       recordHistory?: boolean;
     }
   | {
@@ -1020,6 +1048,13 @@ function normalizePhoto(
       ? 0
       : clampFinite(Number(candidate.rotation ?? 0), -30, 30, 0),
 
+    frameX: clampPosition(Number(candidate.frameX ?? 50)),
+
+    frameY: clampPosition(Number(candidate.frameY ?? 50)),
+
+    frameWidth: clampFinite(Number(candidate.frameWidth ?? 42), 12, 92, 42),
+
+    frameHeight: clampFinite(Number(candidate.frameHeight ?? 42), 12, 92, 42),
     frameSize: isLegacyCirclePhoto
       ? "large"
       : normalizePhotoFrameSize(candidate.frameSize),
@@ -1067,6 +1102,7 @@ function normalizeTextBox(
       62,
     ),
 
+    height: clampFinite(Number(candidate.height ?? 18), 8, 92, 18),
     scale: clampFinite(
       Number(candidate.scale ?? 1),
       TEXT_BOX_SCALE_MIN,
@@ -1085,6 +1121,13 @@ function normalizeTextBox(
       candidate.verticalAlign === "top" || candidate.verticalAlign === "bottom"
         ? candidate.verticalAlign
         : "middle",
+    layoutSlot:
+      candidate.layoutSlot === "single" ||
+      candidate.layoutSlot === "top" ||
+      candidate.layoutSlot === "middle" ||
+      candidate.layoutSlot === "bottom"
+        ? candidate.layoutSlot
+        : undefined,
     zIndex: clampFinite(
       Number(candidate.zIndex ?? fallbackZIndex),
       1,
@@ -1576,6 +1619,12 @@ export function editorReducer(
             textBox.width,
           ),
 
+          height: clampFinite(
+            Number(action.changes.height ?? textBox.height),
+            8,
+            92,
+            textBox.height,
+          ),
           scale: clampFinite(
             Number(action.changes.scale ?? textBox.scale),
             TEXT_BOX_SCALE_MIN,
@@ -1785,6 +1834,27 @@ export function editorReducer(
           0,
         ),
 
+        frameX: clampPosition(
+          Number(action.changes.frameX ?? currentState.photo.frameX),
+        ),
+
+        frameY: clampPosition(
+          Number(action.changes.frameY ?? currentState.photo.frameY),
+        ),
+
+        frameWidth: clampFinite(
+          Number(action.changes.frameWidth ?? currentState.photo.frameWidth),
+          12,
+          92,
+          currentState.photo.frameWidth,
+        ),
+
+        frameHeight: clampFinite(
+          Number(action.changes.frameHeight ?? currentState.photo.frameHeight),
+          12,
+          92,
+          currentState.photo.frameHeight,
+        ),
         frameSize: normalizePhotoFrameSize(
           action.changes.frameSize ?? currentState.photo.frameSize,
         ),

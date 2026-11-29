@@ -1,13 +1,8 @@
-import {
-  cardOptions,
-} from '../data/cardOptions';
+import { cardOptions } from "../data/cardOptions";
 
-import CardArtworkLayer from './CardArtworkLayer';
+import CardArtworkLayer from "./CardArtworkLayer";
 
-type Language =
-  | 'so'
-  | 'en'
-  | 'nl';
+type Language = "so" | "en" | "nl";
 
 interface StorefrontHeroProps {
   currentLanguage: Language;
@@ -15,131 +10,85 @@ interface StorefrontHeroProps {
 
 const copy = {
   so: {
-    eyebrow:
-      'KAARAR SALAAN OO SHAQSI AH',
+    eyebrow: "KAARAR SALAAN OO SHAQSI AH",
 
-    title:
-      'Eray yar. Xusuus weyn.',
+    title: "Eray yar. Xusuus weyn.",
 
     description:
-      'Dooro naqshad, qor fariin kuu gaar ah, kadibna la wadaag qof aad jeceshahay.',
+      "Dooro naqshad, qor fariin kuu gaar ah, kadibna la wadaag qof aad jeceshahay.",
 
-    primaryAction:
-      'Eeg kaararka',
+    primaryAction: "Eeg kaararka",
 
-    secondaryAction:
-      'Dooro munaasabad',
+    secondaryAction: "Dooro munaasabad",
 
-    collectionLabel:
-      'URURINTA HADIYADPAY',
+    collectionLabel: "URURINTA MY HADIYAD",
 
-    collectionTitle:
-      'Kaar munaasabad kasta loogu talagalay',
+    collectionTitle: "Kaar munaasabad kasta loogu talagalay",
 
-    previewAlt:
-      'Xulasho ka mid ah kaararka HadiyadPay',
+    previewAlt: "Xulasho ka mid ah kaararka My Hadiyad",
   },
 
   en: {
-    eyebrow:
-      'PERSONAL DIGITAL GREETING CARDS',
+    eyebrow: "PERSONAL DIGITAL GREETING CARDS",
 
-    title:
-      'A few words. A lasting moment.',
+    title: "A few words. A lasting moment.",
 
     description:
-      'Choose a design, write a personal message, and share it with someone you care about.',
+      "Choose a design, write a personal message, and share it with someone you care about.",
 
-    primaryAction:
-      'Explore the cards',
+    primaryAction: "Explore the cards",
 
-    secondaryAction:
-      'Choose an occasion',
+    secondaryAction: "Choose an occasion",
 
-    collectionLabel:
-      'THE HADIYADPAY COLLECTION',
+    collectionLabel: "THE MY HADIYAD COLLECTION",
 
-    collectionTitle:
-      'A card for every meaningful moment',
+    collectionTitle: "A card for every meaningful moment",
 
-    previewAlt:
-      'A selection of HadiyadPay greeting cards',
+    previewAlt: "A selection of My Hadiyad greeting cards",
   },
 
   nl: {
-    eyebrow:
-      'PERSOONLIJKE DIGITALE KAARTEN',
+    eyebrow: "PERSOONLIJKE DIGITALE KAARTEN",
 
-    title:
-      'Een klein gebaar. Een blijvende herinnering.',
+    title: "Een klein gebaar. Een blijvende herinnering.",
 
     description:
-      'Kies een ontwerp, schrijf een persoonlijke boodschap en deel je kaart.',
+      "Kies een ontwerp, schrijf een persoonlijke boodschap en deel je kaart.",
 
-    primaryAction:
-      'Bekijk de kaarten',
+    primaryAction: "Bekijk de kaarten",
 
-    secondaryAction:
-      'Kies een gelegenheid',
+    secondaryAction: "Kies een gelegenheid",
 
-    collectionLabel:
-      'DE HADIYADPAY COLLECTIE',
+    collectionLabel: "DE MY HADIYAD COLLECTIE",
 
-    collectionTitle:
-      'Een kaart voor ieder bijzonder moment',
+    collectionTitle: "Een kaart voor ieder bijzonder moment",
 
-    previewAlt:
-      'Een selectie uit de HadiyadPay collectie',
+    previewAlt: "Een selectie uit de My Hadiyad collectie",
   },
-} satisfies Record<
-  Language,
-  Record<string, string>
->;
+} satisfies Record<Language, Record<string, string>>;
 
-function getCardById(
-  id: string,
-) {
-  return cardOptions.find(
-    (card) =>
-      card.id === id,
-  );
+function getCardById(id: string) {
+  return cardOptions.find((card) => card.id === id);
 }
 
 export default function StorefrontHero({
   currentLanguage,
 }: StorefrontHeroProps) {
-  const text =
-    copy[currentLanguage];
+  const text = copy[currentLanguage];
 
-  const loveCard =
-    getCardById(
-      'love-across-distance',
-    );
+  const loveCard = getCardById("love-across-distance");
 
-  const weddingCard =
-    getCardById(
-      'wedding-celebration',
-    );
+  const weddingCard = getCardById("wedding-celebration");
 
-  const heritageCard =
-    getCardById(
-      'heritage-flower-pot',
-    );
+  const heritageCard = getCardById("heritage-flower-pot");
 
-  const fallbackCard =
-    cardOptions[0];
+  const fallbackCard = cardOptions[0];
 
-  const mainCard =
-    loveCard ??
-    fallbackCard;
+  const mainCard = loveCard ?? fallbackCard;
 
-  const leftCard =
-    weddingCard ??
-    fallbackCard;
+  const leftCard = weddingCard ?? fallbackCard;
 
-  const rightCard =
-    heritageCard ??
-    fallbackCard;
+  const rightCard = heritageCard ?? fallbackCard;
 
   return (
     <section
@@ -149,24 +98,18 @@ export default function StorefrontHero({
     >
       <div className="relative z-10 max-w-2xl">
         <p className="mb-5 text-xs font-bold uppercase tracking-[0.2em] text-[#527369]">
-          {
-            text.eyebrow
-          }
+          {text.eyebrow}
         </p>
 
         <h1
           id="storefront-hero-title"
           className="max-w-xl font-serif text-4xl font-medium leading-[1.08] tracking-tight text-[#233c35] sm:text-5xl lg:text-6xl"
         >
-          {
-            text.title
-          }
+          {text.title}
         </h1>
 
         <p className="mt-6 max-w-lg text-base leading-7 text-[#59655d] sm:text-lg">
-          {
-            text.description
-          }
+          {text.description}
         </p>
 
         <div className="mt-8 flex flex-col gap-3 sm:flex-row">
@@ -174,27 +117,21 @@ export default function StorefrontHero({
             href="#card-catalog"
             className="inline-flex min-h-12 items-center justify-center rounded-full bg-[#285347] px-7 text-sm font-semibold text-white transition-colors hover:bg-[#1e4238] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#285347]"
           >
-            {
-              text.primaryAction
-            }
+            {text.primaryAction}
           </a>
 
           <a
             href="#occasions"
             className="inline-flex min-h-12 items-center justify-center rounded-full border border-[#9aa99e] px-7 text-sm font-semibold text-[#29483e] transition-colors hover:bg-white/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#285347]"
           >
-            {
-              text.secondaryAction
-            }
+            {text.secondaryAction}
           </a>
         </div>
       </div>
 
       <div
         role="img"
-        aria-label={
-          text.previewAlt
-        }
+        aria-label={text.previewAlt}
         className="relative mx-auto w-full max-w-[34rem]"
       >
         <div className="relative min-h-[30rem] w-full sm:min-h-[34rem]">
@@ -208,17 +145,11 @@ export default function StorefrontHero({
             className="absolute left-[2%] top-[14%] z-10 aspect-[0.78] w-[42%] -rotate-[6deg] overflow-hidden rounded-[1.6rem] border border-white/65 bg-[#f8f1e6] shadow-[0_24px_55px_rgba(53,62,54,0.20)] transition duration-500 hover:-translate-x-1 hover:-rotate-[8deg] sm:left-[3%] sm:top-[13%] sm:w-[42%]"
           >
             <CardArtworkLayer
-              artwork={
-                leftCard.artwork
-              }
-              language={
-                currentLanguage
-              }
+              artwork={leftCard.artwork}
+              language={currentLanguage}
               fit="cover"
               objectPosition="center top"
-              overlay={
-                false
-              }
+              overlay={false}
               backgroundColor="#f8f1e6"
             />
 
@@ -230,16 +161,10 @@ export default function StorefrontHero({
             className="absolute right-[1%] top-[9%] z-20 aspect-[0.78] w-[44%] rotate-[7deg] overflow-hidden rounded-[1.6rem] border border-white/65 bg-[#f8f1e6] shadow-[0_24px_55px_rgba(53,62,54,0.20)] transition duration-500 hover:translate-x-1 hover:rotate-[9deg] sm:right-[2%] sm:w-[42%]"
           >
             <CardArtworkLayer
-              artwork={
-                rightCard.artwork
-              }
-              language={
-                currentLanguage
-              }
+              artwork={rightCard.artwork}
+              language={currentLanguage}
               fit="cover"
-              overlay={
-                false
-              }
+              overlay={false}
             />
 
             <div className="pointer-events-none absolute inset-0 rounded-[1.6rem] ring-1 ring-inset ring-white/30" />
@@ -247,16 +172,10 @@ export default function StorefrontHero({
 
           <div className="absolute bottom-[3%] left-1/2 z-30 aspect-[0.78] w-[52%] -translate-x-1/2 overflow-hidden rounded-[1.8rem] border border-white/80 bg-[#fffaf0] shadow-[0_34px_75px_rgba(40,62,54,0.28)] transition duration-500 hover:-translate-y-1 sm:w-[50%]">
             <CardArtworkLayer
-              artwork={
-                mainCard.artwork
-              }
-              language={
-                currentLanguage
-              }
+              artwork={mainCard.artwork}
+              language={currentLanguage}
               fit="cover"
-              overlay={
-                false
-              }
+              overlay={false}
             />
 
             <div className="pointer-events-none absolute inset-0 rounded-[1.8rem] ring-1 ring-inset ring-white/35" />
@@ -272,15 +191,11 @@ export default function StorefrontHero({
           <span className="mx-auto block h-px w-10 bg-[#b48a54]" />
 
           <p className="mt-4 text-[0.62rem] font-bold uppercase tracking-[0.2em] text-[#8b704e]">
-            {
-              text.collectionLabel
-            }
+            {text.collectionLabel}
           </p>
 
           <p className="mt-2 font-serif text-lg leading-snug text-[#29483e] sm:text-xl">
-            {
-              text.collectionTitle
-            }
+            {text.collectionTitle}
           </p>
         </div>
       </div>

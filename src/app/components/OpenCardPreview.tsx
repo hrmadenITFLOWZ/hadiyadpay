@@ -20,6 +20,7 @@ type SelectedEditorLayer = "photo" | "text" | "sticker";
 interface OpenCardPreviewProps {
   card: CardOption;
   language: CardLanguage;
+  insideLeft?: EditorSideState;
   inside: EditorSideState;
   isOpen: boolean;
   interactive?: boolean;
@@ -162,6 +163,7 @@ const revealParticles = [
 export default function OpenCardPreview({
   card,
   language,
+  insideLeft,
   inside,
   isOpen,
   interactive = false,
@@ -749,118 +751,16 @@ export default function OpenCardPreview({
       >
         <section
           aria-label={text.insideLeft}
-          className="relative h-full min-h-0 w-full min-w-full shrink-0 snap-start overflow-hidden bg-[#fffdf9] md:h-full md:w-full md:min-w-0 md:shrink md:border-r md:border-[#ded5c8]"
+          className="relative h-full min-h-0 w-full min-w-full shrink-0 snap-start overflow-hidden bg-white md:h-full md:w-full md:min-w-0 md:shrink md:border-r md:border-[#ded5c8]"
         >
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0"
-            style={{
-              background:
-                "linear-gradient(145deg, #fffdf9 0%, #fffaf0 55%, #f8f2e8 100%)",
-            }}
+          <CardComposition
+            card={card}
+            language={language}
+            cardSide="inside"
+            side={insideLeft ?? inside}
+            interactive={false}
+            showEditGuides={false}
           />
-
-          {hasUsablePhoto && photo?.src ? (
-            <button
-              type="button"
-              disabled={!interactive}
-              data-editor-layer="photo"
-              aria-label={text.movePhoto}
-              aria-pressed={interactive && selectedLayer === "photo"}
-              tabIndex={interactive && showEditGuides ? 0 : -1}
-              onFocus={onPhotoSelect}
-              onClick={onPhotoSelect}
-              onPointerDown={handlePhotoPointerDown}
-              onPointerMove={handlePhotoPointerMove}
-              onPointerUp={finishPhotoDrag}
-              onPointerCancel={finishPhotoDrag}
-              className={`absolute overflow-hidden bg-[#eee5d8] transition-[inset,box-shadow] duration-300 ${
-                interactive
-                  ? "touch-none cursor-grab active:cursor-grabbing"
-                  : "cursor-default"
-              } ${
-                interactive && selectedLayer === "photo" && showEditGuides
-                  ? "ring-2 ring-[#285347] ring-offset-2 ring-offset-[#fffaf0]"
-                  : ""
-              } focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#285347]`}
-              style={{
-                inset: `${frameInsetPercent}%`,
-              }}
-            >
-              <img
-                src={photo.src}
-                alt=""
-                draggable={false}
-                className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover"
-                style={{
-                  objectPosition: `${photo.x}% ${photo.y}%`,
-
-                  transform: `scale(${Math.max(
-                    1,
-                    photo.scale,
-                  )}) rotate(${photo.rotation}deg)`,
-
-                  transformOrigin: `${photo.x}% ${photo.y}%`,
-                }}
-              />
-
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/10 via-transparent to-white/5"
-              />
-
-              {interactive && showEditGuides && (
-                <>
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 border border-dashed border-white/80"
-                  />
-
-                  <div className="pointer-events-none absolute inset-x-4 bottom-4 flex justify-center">
-                    <span className="rounded-full border border-white/60 bg-black/45 px-3 py-1.5 text-[10px] font-semibold text-white shadow-sm backdrop-blur-sm">
-                      {text.movePhoto}
-                    </span>
-                  </div>
-                </>
-              )}
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={onRequestPhoto}
-              className="absolute inset-0 cursor-pointer bg-transparent transition hover:bg-[#285347]/[0.025] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#285347]"
-            >
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-[5%] rounded-[1rem] border border-[#ddc79f]/60"
-              />
-
-              <div className="hidden">
-                <div
-                  aria-hidden="true"
-                  className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-[#d8bd8d] bg-white/80 font-serif text-2xl text-[#9a7441] shadow-sm transition group-hover:scale-105 group-hover:shadow-md"
-                >
-                  â™¡
-                </div>
-
-                <p className="mt-5 font-serif text-lg text-[#594b3f]">
-                  {text.photo}
-                </p>
-
-                <p className="mx-auto mt-2 max-w-[15rem] text-xs leading-5 text-[#8a7765]">
-                  {text.addPhoto}
-                </p>
-
-                <span className="mt-4 inline-flex min-h-9 items-center justify-center rounded-full bg-white/85 px-4 text-xs font-semibold text-[#285347] shadow-sm transition group-hover:bg-white">
-                  <span aria-hidden="true" className="mr-1.5">
-                    +
-                  </span>
-
-                  {text.choosePhoto}
-                </span>
-              </div>
-            </button>
-          )}
         </section>
 
         <section className="relative h-full min-h-0 w-full min-w-full shrink-0 snap-start overflow-hidden bg-[#fffdf9] md:h-full md:w-full md:min-w-0 md:shrink">
@@ -868,13 +768,7 @@ export default function OpenCardPreview({
             card={card}
             language={language}
             cardSide="inside"
-            side={{
-              ...inside,
-
-              photo: null,
-
-              stickers: inside.stickers ?? [],
-            }}
+            side={inside}
             interactive={interactive}
             showEditGuides={showEditGuides}
             activeTextLayer={activeTextLayer}

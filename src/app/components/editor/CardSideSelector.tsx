@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import type { CardLanguage } from '../../../lib/card-types';
 
@@ -9,7 +9,7 @@ interface CardSideSelectorProps {
 }
 
 /*
- * HadiyadPay is now presented to customers as one
+ * My Hadiyad is now presented to customers as one
  * complete single-sided digital card.
  *
  * This component remains temporarily for compatibility
