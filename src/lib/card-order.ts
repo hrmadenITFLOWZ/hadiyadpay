@@ -376,6 +376,12 @@ function parseSide(
 
             rotation: boundedNumber(rawTextBox.rotation, -180, 180, 0),
 
+            verticalAlign:
+              rawTextBox.verticalAlign === "top" ||
+              rawTextBox.verticalAlign === "bottom"
+                ? rawTextBox.verticalAlign
+                : "middle",
+
             zIndex: boundedInteger(rawTextBox.zIndex, 1, 1000, index + 1),
 
             style,
@@ -441,6 +447,11 @@ function parseSide(
   }
 
   return {
+    pageLayout:
+      value.pageLayout === "single-text" || value.pageLayout === "triple-text"
+        ? value.pageLayout
+        : "blank",
+
     recipient,
 
     sender,
@@ -500,6 +511,8 @@ export function serializeEditorDraft(
   });
 
   const serializeSide = (side: EditorSideState): SerializableEditorSide => ({
+    pageLayout: side.pageLayout,
+
     recipient: side.recipient,
 
     sender: side.sender,
@@ -526,6 +539,11 @@ export function serializeEditorDraft(
       scale: boundedNumber(textBox.scale, 0.4, 3, 1),
 
       rotation: boundedNumber(textBox.rotation, -180, 180, 0),
+
+      verticalAlign:
+        textBox.verticalAlign === "top" || textBox.verticalAlign === "bottom"
+          ? textBox.verticalAlign
+          : "middle",
 
       zIndex: boundedInteger(textBox.zIndex, 1, 1000, 1),
 

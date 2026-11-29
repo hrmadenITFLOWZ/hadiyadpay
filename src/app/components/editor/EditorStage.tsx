@@ -12,6 +12,7 @@ interface EditorStageProps {
 
   front: ReactNode;
   toolRail: ReactNode;
+  contextToolRail?: ReactNode;
   insideLeft: ReactNode;
   insideRight: ReactNode;
   back: ReactNode;
@@ -35,6 +36,7 @@ export default function EditorStage({
   orientation,
   front,
   toolRail,
+  contextToolRail,
   insideLeft,
   insideRight,
   back,
@@ -273,6 +275,31 @@ export default function EditorStage({
         </div>
       </div>
 
+      {contextToolRail && (
+        <div
+          data-stage-context-toolbar="true"
+          className="
+            absolute
+            z-[60]
+            h-[84%]
+            w-[78px]
+
+            right-[74px]
+
+            sm:right-[96px]
+            sm:w-[86px]
+
+            lg:left-[calc(32.6%-100px)]
+            lg:right-auto
+            lg:w-[92px]
+          "
+          style={{
+            top: toolbarTop,
+          }}
+        >
+          {contextToolRail}
+        </div>
+      )}
       <div
         ref={toolbarRef}
         data-stage-toolbar="true"

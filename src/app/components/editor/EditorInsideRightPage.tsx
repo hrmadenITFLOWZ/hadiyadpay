@@ -6,6 +6,7 @@ import type {
   EditorPosition,
   EditorSideState,
   EditorStickerChanges,
+  EditorTextBoxChanges,
   EditorTextLayer,
 } from "../../../lib/card-editor";
 
@@ -24,6 +25,17 @@ interface EditorInsideRightPageProps {
   activeTextLayer?: EditorTextLayer;
   selectedLayer?: SelectedEditorLayer;
   selectedStickerId?: string | null;
+  selectedTextBoxId?: string | null;
+
+  onTextBoxSelect?: (textBoxId: string) => void;
+
+  onTextBoxChange?: (
+    textBoxId: string,
+    changes: EditorTextBoxChanges,
+    recordHistory: boolean,
+  ) => void;
+
+  onTextBoxRemove?: (textBoxId: string) => void;
 
   onTextSelect?: (layer: EditorTextLayer) => void;
 
@@ -66,6 +78,10 @@ export default function EditorInsideRightPage({
   activeTextLayer = "message",
   selectedLayer = "text",
   selectedStickerId = null,
+  selectedTextBoxId = null,
+  onTextBoxSelect,
+  onTextBoxChange,
+  onTextBoxRemove,
   onTextSelect,
   onTextPositionChange,
   onRequestPhoto,
@@ -93,6 +109,10 @@ export default function EditorInsideRightPage({
         activeTextLayer={activeTextLayer}
         selectedLayer={selectedLayer}
         selectedStickerId={selectedStickerId}
+        selectedTextBoxId={selectedTextBoxId}
+        onTextBoxSelect={onTextBoxSelect}
+        onTextBoxChange={onTextBoxChange}
+        onTextBoxRemove={onTextBoxRemove}
         onTextSelect={onTextSelect}
         onTextPositionChange={onTextPositionChange}
         onRequestPhoto={onRequestPhoto}
@@ -107,4 +127,3 @@ export default function EditorInsideRightPage({
     </section>
   );
 }
-

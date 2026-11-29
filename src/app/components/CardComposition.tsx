@@ -10,6 +10,8 @@ import {
   type EditorSideState,
   type EditorSticker,
   type EditorStickerChanges,
+  type EditorTextBox,
+  type EditorTextBoxChanges,
   type EditorTextLayer,
 } from "../../lib/card-editor";
 
@@ -38,6 +40,17 @@ interface CardCompositionProps {
   activeTextLayer?: EditorTextLayer;
   selectedLayer?: SelectedEditorLayer;
   selectedStickerId?: string | null;
+  selectedTextBoxId?: string | null;
+
+  onTextBoxSelect?: (textBoxId: string) => void;
+
+  onTextBoxChange?: (
+    textBoxId: string,
+    changes: EditorTextBoxChanges,
+    recordHistory: boolean,
+  ) => void;
+
+  onTextBoxRemove?: (textBoxId: string) => void;
 
   onTextSelect?: (layer: EditorTextLayer) => void;
 
@@ -71,6 +84,22 @@ interface CardCompositionProps {
   ) => void;
 
   onStickerRemove?: (stickerId: string) => void;
+}
+
+interface TextBoxDragState {
+  pointerId: number;
+  textBoxId: string;
+
+  startClientX: number;
+  startClientY: number;
+
+  startX: number;
+  startY: number;
+
+  currentX: number;
+  currentY: number;
+
+  moved: boolean;
 }
 
 interface TextDragState {
@@ -134,6 +163,10 @@ export default function CardComposition({
   activeTextLayer = "message",
   selectedLayer = "text",
   selectedStickerId = null,
+  selectedTextBoxId = null,
+  onTextBoxSelect,
+  onTextBoxChange,
+  onTextBoxRemove,
   onTextSelect,
   onTextPositionChange,
   onRequestPhoto,
@@ -146,6 +179,8 @@ export default function CardComposition({
   onStickerChange,
   onStickerRemove,
 }: CardCompositionProps) {
+  const textBoxDragRef = useRef<TextBoxDragState | null>(null);
+
   const textDragRef = useRef<TextDragState | null>(null);
 
   const photoDragRef = useRef<PhotoDragState | null>(null);
@@ -168,6 +203,12 @@ export default function CardComposition({
    */
   const stickers = Array.isArray(side.stickers) ? side.stickers : [];
 
+  const textBoxes = Array.isArray(side.textBoxes) ? side.textBoxes : [];
+
+  const orderedTextBoxes = [...textBoxes].sort(
+    (first, second) => first.zIndex - second.zIndex,
+  );
+
   const orderedStickers = [...stickers].sort(
     (first, second) => first.zIndex - second.zIndex,
   );
@@ -184,6 +225,113 @@ export default function CardComposition({
     top: false,
     photo: false,
     bottom: false,
+  };
+
+  const handleTextBoxPointerDown = (
+    event: PointerEvent<HTMLDivElement>,
+    textBox: EditorTextBox,
+  ) => {
+    if (!interactive || !showEditGuides || !onTextBoxChange) {
+      return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+
+    onTextBoxSelect?.(textBox.id);
+
+    event.currentTarget.setPointerCapture(event.pointerId);
+
+    textBoxDragRef.current = {
+      pointerId: event.pointerId,
+      textBoxId: textBox.id,
+
+      startClientX: event.clientX,
+      startClientY: event.clientY,
+
+      startX: textBox.x,
+      startY: textBox.y,
+
+      currentX: textBox.x,
+      currentY: textBox.y,
+
+      moved: false,
+    };
+  };
+
+  const handleTextBoxPointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    const drag = textBoxDragRef.current;
+
+    if (!drag || drag.pointerId !== event.pointerId || !onTextBoxChange) {
+      return;
+    }
+
+    const canvas = event.currentTarget.parentElement;
+
+    if (!canvas) {
+      return;
+    }
+
+    const bounds = canvas.getBoundingClientRect();
+
+    if (bounds.width <= 0 || bounds.height <= 0) {
+      return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+
+    const deltaX = ((event.clientX - drag.startClientX) / bounds.width) * 100;
+
+    const deltaY = ((event.clientY - drag.startClientY) / bounds.height) * 100;
+
+    const nextX = clampPosition(drag.startX + deltaX, 5, 95);
+
+    const nextY = clampPosition(drag.startY + deltaY, 5, 95);
+
+    drag.currentX = nextX;
+    drag.currentY = nextY;
+
+    if (
+      Math.abs(event.clientX - drag.startClientX) > 2 ||
+      Math.abs(event.clientY - drag.startClientY) > 2
+    ) {
+      drag.moved = true;
+    }
+
+    onTextBoxChange(
+      drag.textBoxId,
+      {
+        x: nextX,
+        y: nextY,
+      },
+      false,
+    );
+  };
+
+  const finishTextBoxDrag = (event: PointerEvent<HTMLDivElement>) => {
+    const drag = textBoxDragRef.current;
+
+    if (!drag || drag.pointerId !== event.pointerId) {
+      return;
+    }
+
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+
+    if (drag.moved && onTextBoxChange) {
+      onTextBoxChange(
+        drag.textBoxId,
+        {
+          x: drag.currentX,
+          y: drag.currentY,
+        },
+        true,
+      );
+    }
+
+    textBoxDragRef.current = null;
   };
 
   const handleTextPointerDown = (
@@ -655,6 +803,183 @@ export default function CardComposition({
       >
         {value}
       </button>
+    );
+  };
+
+  const renderTextBox = (textBox: EditorTextBox) => {
+    const active =
+      interactive &&
+      showEditGuides &&
+      selectedLayer === "text" &&
+      selectedTextBoxId === textBox.id;
+
+    const font = editorFontDefinitionMap[textBox.style.family];
+
+    const displayValue =
+      textBox.value ||
+      (language === "nl"
+        ? "Typ jouw tekst"
+        : language === "so"
+          ? "Qor qoraalkaaga"
+          : "Type your text");
+
+    return (
+      <div
+        key={textBox.id}
+        role="button"
+        tabIndex={interactive && showEditGuides ? 0 : -1}
+        data-editor-layer="text-box"
+        data-text-box-id={textBox.id}
+        aria-label={displayValue}
+        aria-pressed={active}
+        onFocus={() => onTextBoxSelect?.(textBox.id)}
+        onClick={(event) => {
+          event.stopPropagation();
+
+          onTextBoxSelect?.(textBox.id);
+        }}
+        onKeyDown={(event) => {
+          /*
+           * Keyboard-events vanuit het bewerkbare tekstvlak
+           * mogen gewoon typen: spatie, Enter, enzovoort.
+           */
+          if (event.target !== event.currentTarget) {
+            return;
+          }
+
+          if (event.key === "Enter") {
+            event.preventDefault();
+
+            onTextBoxSelect?.(textBox.id);
+          }
+        }}
+        onPointerDown={(event) => handleTextBoxPointerDown(event, textBox)}
+        onPointerMove={handleTextBoxPointerMove}
+        onPointerUp={finishTextBoxDrag}
+        onPointerCancel={finishTextBoxDrag}
+        className={`absolute z-30 flex min-h-[12%] touch-none justify-center whitespace-pre-wrap break-words bg-transparent px-3 py-2 ${
+          interactive ? "cursor-grab active:cursor-grabbing" : "cursor-default"
+        } ${
+          active ? "outline outline-2 outline-[#2463eb]" : ""
+        } focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#2463eb]`}
+        style={{
+          left: `${textBox.x}%`,
+          top: `${textBox.y}%`,
+          width: `${textBox.width}%`,
+
+          transform: `translate(-50%, -50%) scale(${textBox.scale}) rotate(${textBox.rotation}deg)`,
+
+          transformOrigin: "center",
+
+          color: textBox.style.color,
+
+          fontFamily: font.cssFamily,
+
+          fontWeight: textBox.style.bold ? 700 : (font.weight ?? 400),
+
+          fontStyle: textBox.style.italic ? "italic" : "normal",
+
+          textDecoration: textBox.style.underline ? "underline" : "none",
+
+          textAlign: textBox.style.align,
+
+          fontSize: `${textBox.style.size / 4}cqw`,
+
+          lineHeight: 1.15,
+          alignItems:
+            textBox.verticalAlign === "top"
+              ? "flex-start"
+              : textBox.verticalAlign === "bottom"
+                ? "flex-end"
+                : "center",
+        }}
+      >
+        <div
+          contentEditable={interactive && active}
+          suppressContentEditableWarning={true}
+          data-editor-text-input="true"
+          role="textbox"
+          aria-multiline="true"
+          data-placeholder={
+            language === "nl"
+              ? "Typ jouw tekst"
+              : language === "so"
+                ? "Qor qoraalkaaga"
+                : "Type your text"
+          }
+          onPointerDown={(event) => {
+            /*
+             * Binnen het tekstvlak typen.
+             * Via de rand van de box blijft slepen mogelijk.
+             */
+            if (active) {
+              event.stopPropagation();
+            }
+          }}
+          onClick={(event) => {
+            event.stopPropagation();
+            onTextBoxSelect?.(textBox.id);
+          }}
+          onBlur={(event) => {
+            const nextValue =
+              event.currentTarget.textContent?.slice(0, 800) ?? "";
+
+            if (nextValue !== textBox.value && onTextBoxChange) {
+              onTextBoxChange(
+                textBox.id,
+                {
+                  value: nextValue,
+                },
+                true,
+              );
+            }
+          }}
+          className="min-h-[1.4em] w-full cursor-text border-0 bg-transparent whitespace-pre-wrap break-words outline-none ring-0 focus:border-0 focus:outline-none focus:ring-0 empty:before:pointer-events-none empty:before:text-stone-400 empty:before:content-[attr(data-placeholder)]"
+        >
+          {textBox.value}
+        </div>
+
+        {active && onTextBoxRemove && (
+          <button
+            type="button"
+            aria-label={
+              language === "nl"
+                ? "Tekst verwijderen"
+                : language === "so"
+                  ? "Qoraalka ka saar"
+                  : "Remove text"
+            }
+            onPointerDown={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+            }}
+            onClick={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+
+              onTextBoxRemove(textBox.id);
+            }}
+            className="absolute -right-4 -top-4 z-40 flex h-8 w-8 items-center justify-center rounded-full border border-stone-200 bg-white text-[#173f35] shadow-md transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2463eb]"
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              className="h-4 w-4"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M4 7h16" />
+              <path d="M9 7V4h6v3" />
+              <path d="M7 7l1 13h8l1-13" />
+              <path d="M10 11v5" />
+              <path d="M14 11v5" />
+            </svg>
+          </button>
+        )}
+      </div>
     );
   };
 
@@ -1229,7 +1554,10 @@ export default function CardComposition({
 
       {orderedStickers.map(renderSticker)}
 
-      {(["recipient", "message", "sender"] as const).map(renderTextLayer)}
+      {orderedTextBoxes.map(renderTextBox)}
+
+      {!interactive &&
+        (["recipient", "message", "sender"] as const).map(renderTextLayer)}
     </div>
   );
 }

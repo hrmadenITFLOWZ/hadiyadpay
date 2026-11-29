@@ -18,11 +18,13 @@ import {
   loadDraftFromStorage,
   saveDraftToStorage,
   type EditorAction,
+  type EditorPageLayout,
   type EditorPhotoFrameSize,
   type EditorPhotoLayer,
   type EditorPosition,
   type EditorPreviewMode,
   type EditorStickerChanges,
+  type EditorTextBox,
   type EditorTextLayer,
 } from "../../lib/card-editor";
 
@@ -35,13 +37,15 @@ import type { StickerAsset } from "../data/stickers";
 import CheckoutModal from "./CheckoutModal";
 import OpenCardPreview from "./OpenCardPreview";
 import useDialogAccessibility from "../hooks/useDialogAccessibility";
-import TextControls from "./editor/TextControls";
+import FreeTextControls from "./editor/FreeTextControls";
 import PhotoControls from "./editor/PhotoControls";
+import LayoutControls from "./editor/LayoutControls";
 import StickerControls from "./editor/StickerControls";
 import PreviewControls from "./editor/PreviewControls";
 import ResetControls from "./editor/ResetControls";
 import EditorStatus from "./editor/EditorStatus";
 import EditorTopBar from "./editor/EditorTopBar";
+import EditorTextToolRail from "./editor/EditorTextToolRail";
 
 import {
   default as EditorPageNavigation,
@@ -223,6 +227,10 @@ export default function CardBuilder({
     null,
   );
 
+  const [selectedTextBoxId, setSelectedTextBoxId] = useState<string | null>(
+    null,
+  );
+
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
 
   const [isCheckoutSubmitting, setIsCheckoutSubmitting] = useState(false);
@@ -261,6 +269,13 @@ export default function CardBuilder({
 
   const currentTextStyle = activeSideData.textStyles[activeTextLayer];
 
+  const selectedTextBox = selectedTextBoxId
+    ? (activeSideData.textBoxes.find(
+        (textBox) => textBox.id === selectedTextBoxId,
+      ) ?? null)
+    : null;
+
+  const activePageLayout: EditorPageLayout = activeSideData.pageLayout;
   const commitAction = (action: EditorAction) => {
     dispatch(action);
 
@@ -672,6 +687,90 @@ export default function CardBuilder({
     });
   };
 
+  const handleApplyPageLayout = (layout: EditorPageLayout) => {
+    /*
+     * Opmaak bewaart voortaan alleen de paginastructuur.
+     *
+     * Een layout-slot is nog geen echte EditorTextBox.
+     * De tekstbox wordt pas aangemaakt wanneer de gebruiker
+     * straks op "Tekst toevoegen" in een slot klikt.
+     */
+
+    commitAction({
+      type: "SET_PAGE_LAYOUT",
+      layout,
+    });
+
+    /*
+     * Bij het wisselen van opmaak beginnen de vooraf
+     * ingedeelde tekstzones opnieuw leeg.
+     *
+     * Vrije objecten uit de vorige opmaak worden daarom
+     * verwijderd voordat de nieuwe placeholders verschijnen.
+     */
+    for (const textBox of activeSideData.textBoxes) {
+      commitAction({
+        type: "REMOVE_TEXT_BOX",
+        textBoxId: textBox.id,
+      });
+    }
+
+    setSelectedTextBoxId(null);
+    setSelectedStickerId(null);
+    setSelectedLayer("text");
+  };
+  const handleAddTextBox = () => {
+    const randomPart =
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+    const textBoxId = `text-${randomPart}`;
+
+    const highestZIndex = Math.max(
+      0,
+      ...activeSideData.textBoxes.map((textBox) => textBox.zIndex),
+    );
+
+    const textBox: EditorTextBox = {
+      id: textBoxId,
+
+      value: "",
+
+      x: 50,
+      y: 50,
+
+      width: 62,
+
+      scale: 1,
+      rotation: 0,
+      verticalAlign: "middle",
+
+      zIndex: highestZIndex + 1,
+
+      style: {
+        color: "#173f35",
+        align: "center",
+        size: 30,
+
+        family: "fuzzy-bubbles",
+
+        bold: false,
+        italic: false,
+        underline: false,
+      },
+    };
+
+    commitAction({
+      type: "ADD_TEXT_BOX",
+      textBox,
+    });
+
+    setSelectedTextBoxId(textBoxId);
+    setSelectedStickerId(null);
+    setSelectedLayer("text");
+  };
+
   const handleMoveText = (direction: "up" | "down") => {
     const currentPosition = activeSideData.textPositions[activeTextLayer];
 
@@ -980,19 +1079,32 @@ export default function CardBuilder({
 
     setActiveTool(tool);
 
-    if (tool === "text") {
-      setSelectedLayer("text");
+    if (tool === "layout") {
+      setSelectedTextBoxId(null);
       setSelectedStickerId(null);
+      setSelectedLayer("text");
+      return;
+    }
+    if (tool === "text") {
+      /*
+       * Greetz-achtige flow:
+       * iedere klik op Tekst maakt een zelfstandig
+       * tekstobject op de actieve fysieke kaart.
+       */
+      handleAddTextBox();
+
       return;
     }
 
     if (tool === "photo") {
+      setSelectedTextBoxId(null);
       setSelectedLayer("photo");
       setSelectedStickerId(null);
       return;
     }
 
     if (tool === "stickers") {
+      setSelectedTextBoxId(null);
       setSelectedLayer("sticker");
     }
   };
@@ -1222,6 +1334,15 @@ export default function CardBuilder({
       );
     }
 
+    if (activeTool === "layout") {
+      return (
+        <LayoutControls
+          activeLayout={activePageLayout}
+          onSelect={handleApplyPageLayout}
+          onClose={() => setActiveTool(null)}
+        />
+      );
+    }
     if (activeTool === "stickers") {
       return (
         <StickerControls
@@ -1287,93 +1408,37 @@ export default function CardBuilder({
     }
 
     return (
-      <TextControls
-        currentLanguage={currentLanguage}
-        activeLayer={activeTextLayer}
-        value={activeSideData[activeTextLayer]}
-        style={currentTextStyle}
-        onLayerSelect={(layer) => {
-          setActiveTextLayer(layer);
-
-          setSelectedLayer("text");
-
-          setSelectedStickerId(null);
-        }}
-        onValueChange={(value) =>
-          commitAction({
-            type: "SET_FIELD",
-
-            field: activeTextLayer,
-
-            value,
-          })
-        }
-        onColorSelect={(color) =>
-          commitAction({
-            type: "SET_TEXT_STYLE",
-
-            layer: activeTextLayer,
-
-            style: {
-              color,
-            },
-          })
-        }
-        onAlignSelect={(align) =>
-          commitAction({
-            type: "SET_TEXT_STYLE",
-
-            layer: activeTextLayer,
-
-            style: {
-              align,
-            },
-          })
-        }
-        onSizeChange={(size) =>
-          commitAction({
-            type: "SET_TEXT_STYLE",
-
-            layer: activeTextLayer,
-
-            style: {
-              size,
-            },
-          })
-        }
-        onFontFamilyChange={(family) =>
-          commitAction({
-            type: "SET_TEXT_FORMAT",
-
-            layer: activeTextLayer,
-
-            field: "family",
-
-            value: family,
-          })
-        }
-        onToggleStyle={(field) =>
-          commitAction({
-            type: "SET_TEXT_FORMAT",
-
-            layer: activeTextLayer,
-
-            field,
-
-            value: !currentTextStyle[field],
-          })
-        }
-        onMoveUp={() => handleMoveText("up")}
-        onMoveDown={() => handleMoveText("down")}
-        onResetPosition={handleResetTextPosition}
-        onResetStyle={() =>
-          commitAction({
-            type: "RESET_TEXT_STYLE",
-
-            layer: activeTextLayer,
-          })
-        }
+      <FreeTextControls
+        textBox={selectedTextBox}
         colorOptions={editorColorOptions}
+        onChange={(changes) => {
+          if (!selectedTextBoxId) {
+            return;
+          }
+
+          commitAction({
+            type: "UPDATE_TEXT_BOX",
+            textBoxId: selectedTextBoxId,
+            changes,
+          });
+        }}
+        onRemove={() => {
+          if (!selectedTextBoxId) {
+            return;
+          }
+
+          commitAction({
+            type: "REMOVE_TEXT_BOX",
+            textBoxId: selectedTextBoxId,
+          });
+
+          setSelectedTextBoxId(null);
+          setActiveTool(null);
+        }}
+        onDone={() => {
+          setSelectedTextBoxId(null);
+          setActiveTool(null);
+        }}
       />
     );
   };
@@ -1424,6 +1489,42 @@ export default function CardBuilder({
                   onOpen={() => handleStagePositionChange("inside-left")}
                 />
               }
+              contextToolRail={
+                activeTool === "text" && selectedTextBox ? (
+                  <EditorTextToolRail
+                    textBox={selectedTextBox}
+                    colorOptions={editorColorOptions}
+                    onChange={(changes) => {
+                      if (!selectedTextBoxId) {
+                        return;
+                      }
+
+                      commitAction({
+                        type: "UPDATE_TEXT_BOX",
+                        textBoxId: selectedTextBoxId,
+                        changes,
+                      });
+                    }}
+                    onRemove={() => {
+                      if (!selectedTextBoxId) {
+                        return;
+                      }
+
+                      commitAction({
+                        type: "REMOVE_TEXT_BOX",
+                        textBoxId: selectedTextBoxId,
+                      });
+
+                      setSelectedTextBoxId(null);
+                      setActiveTool(null);
+                    }}
+                    onDone={() => {
+                      setSelectedTextBoxId(null);
+                      setActiveTool(null);
+                    }}
+                  />
+                ) : null
+              }
               insideLeft={
                 <EditorInsideLeftPage
                   card={card}
@@ -1440,6 +1541,41 @@ export default function CardBuilder({
                   activeTextLayer={activeTextLayer}
                   selectedLayer={selectedLayer}
                   selectedStickerId={selectedStickerId}
+                  selectedTextBoxId={selectedTextBoxId}
+                  onTextBoxSelect={(textBoxId) => {
+                    setSelectedTextBoxId(textBoxId);
+                    setSelectedStickerId(null);
+                    setSelectedLayer("text");
+                    setActiveTool("text");
+                  }}
+                  onTextBoxChange={(textBoxId, changes, recordHistory) => {
+                    dispatch({
+                      type: "UPDATE_TEXT_BOX",
+                      textBoxId,
+                      changes,
+                      recordHistory: false,
+                    });
+
+                    setSelectedTextBoxId(textBoxId);
+                    setSelectedStickerId(null);
+                    setSelectedLayer("text");
+                    setHasUnsavedChanges(true);
+
+                    if (recordHistory) {
+                      dispatch({
+                        type: "COMMIT_DRAFT",
+                      });
+                    }
+                  }}
+                  onTextBoxRemove={(textBoxId) => {
+                    commitAction({
+                      type: "REMOVE_TEXT_BOX",
+                      textBoxId,
+                    });
+
+                    setSelectedTextBoxId(null);
+                    setActiveTool(null);
+                  }}
                   onRequestPhoto={() => {
                     setActiveTool("photo");
                     setSelectedLayer("photo");
@@ -1536,6 +1672,41 @@ export default function CardBuilder({
                   activeTextLayer={activeTextLayer}
                   selectedLayer={selectedLayer}
                   selectedStickerId={selectedStickerId}
+                  selectedTextBoxId={selectedTextBoxId}
+                  onTextBoxSelect={(textBoxId) => {
+                    setSelectedTextBoxId(textBoxId);
+                    setSelectedStickerId(null);
+                    setSelectedLayer("text");
+                    setActiveTool("text");
+                  }}
+                  onTextBoxChange={(textBoxId, changes, recordHistory) => {
+                    dispatch({
+                      type: "UPDATE_TEXT_BOX",
+                      textBoxId,
+                      changes,
+                      recordHistory: false,
+                    });
+
+                    setSelectedTextBoxId(textBoxId);
+                    setSelectedStickerId(null);
+                    setSelectedLayer("text");
+                    setHasUnsavedChanges(true);
+
+                    if (recordHistory) {
+                      dispatch({
+                        type: "COMMIT_DRAFT",
+                      });
+                    }
+                  }}
+                  onTextBoxRemove={(textBoxId) => {
+                    commitAction({
+                      type: "REMOVE_TEXT_BOX",
+                      textBoxId,
+                    });
+
+                    setSelectedTextBoxId(null);
+                    setActiveTool(null);
+                  }}
                   onRequestPhoto={() => {
                     setActiveTool("photo");
                     setSelectedLayer("photo");
@@ -1637,7 +1808,7 @@ export default function CardBuilder({
                 )
               }
               toolPanel={
-                activeTool === "stickers" ? (
+                activeTool === "stickers" || activeTool === "layout" ? (
                   <div className="h-full min-h-0 overflow-y-auto px-4 pb-5 pt-4">
                     {renderActiveToolPanel()}
                   </div>
@@ -1700,7 +1871,7 @@ export default function CardBuilder({
                   </div>
                 )
               }
-              isToolPanelOpen={Boolean(activeTool)}
+              isToolPanelOpen={Boolean(activeTool && activeTool !== "text")}
               closePanelLabel={text.closePanel}
               onCloseToolPanel={() => setActiveTool(null)}
             />

@@ -29,7 +29,12 @@ const insideTools: EditorTool[] = [
 
 const frontTools: EditorTool[] = ["text", "stickers", "video", "audio"];
 
-const enabledTools = new Set<EditorTool>(["text", "photo", "stickers"]);
+const enabledTools = new Set<EditorTool>([
+  "layout",
+  "text",
+  "photo",
+  "stickers",
+]);
 
 export default function EditorToolRail({
   language,

@@ -1,4 +1,4 @@
-@import "tailwindcss";
+﻿@import "tailwindcss";
 
 :root {
   --background: #f7f5ef;
@@ -147,4 +147,16 @@ body {
     overflow-x: auto;
     scrollbar-width: thin;
   }
+}
+
+/*
+ * Free-text editor:
+ * de blauwe buitenrand is de selectie-indicator.
+ * Het bewerkbare tekstvlak krijgt daarom geen tweede focusrand.
+ */
+[data-editor-text-input]:focus,
+[data-editor-text-input]:focus-visible {
+  outline: none !important;
+  outline-offset: 0 !important;
+  box-shadow: none !important;
 }

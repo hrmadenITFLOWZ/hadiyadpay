@@ -59,6 +59,8 @@ export type EditorTextFontFamily =
   | "square-peg"
   | "swanky-and-moo-moo";
 
+export type EditorPageLayout = "blank" | "single-text" | "triple-text";
+
 export type EditorPreviewMode = "edit" | "clean" | "full";
 
 export type EditorPhotoFrameSize = "small" | "medium" | "large";
@@ -113,6 +115,7 @@ export interface EditorTextBox {
    */
   scale: number;
   rotation: number;
+  verticalAlign: "top" | "middle" | "bottom";
 
   /*
    * Volgorde ten opzichte van andere tekstboxen.
@@ -128,7 +131,15 @@ export interface EditorTextBox {
 export type EditorTextBoxChanges = Partial<
   Pick<
     EditorTextBox,
-    "value" | "x" | "y" | "width" | "scale" | "rotation" | "zIndex" | "style"
+    | "value"
+    | "x"
+    | "y"
+    | "width"
+    | "scale"
+    | "rotation"
+    | "verticalAlign"
+    | "zIndex"
+    | "style"
   >
 >;
 
@@ -213,6 +224,13 @@ export type EditorStickerChanges = Partial<
 >;
 
 export interface EditorSideState {
+  /*
+   * Gekozen paginastructuur.
+   *
+   * Layout-slots zijn nog geen echte tekstboxen.
+   */
+  pageLayout: EditorPageLayout;
+
   recipient: string;
   sender: string;
   message: string;
@@ -315,6 +333,11 @@ export type EditorAction =
       type: "SET_INSIDE_PAGE";
 
       page: EditorInsidePage;
+    }
+  | {
+      type: "SET_PAGE_LAYOUT";
+
+      layout: EditorPageLayout;
     }
   | {
       type: "HIDE_STICKER_SLOT";
@@ -489,14 +512,32 @@ export type EditorAction =
       draft: EditorDraft;
     };
 
-export const editorColorOptions = [
-  "#fef3c7",
-  "#f9fafb",
-  "#cfe4d7",
-  "#d8d0ff",
-  "#f7d4d4",
-  "#f7b267",
-];
+export const editorColorDefinitions = [
+  { id: "#000000", label: "Black" },
+  { id: "#29368f", label: "Dark Blue" },
+  { id: "#168fbe", label: "Blue" },
+  { id: "#07929c", label: "Teal" },
+  { id: "#65bdb8", label: "Turquoise" },
+  { id: "#2f713b", label: "Dark Green" },
+  { id: "#439b47", label: "Green" },
+  { id: "#a7dc4c", label: "Light Green" },
+  { id: "#f2a318", label: "Yellow" },
+  { id: "#fa7c2c", label: "Orange" },
+  { id: "#e8430e", label: "Burnt orange" },
+  { id: "#ad0c2c", label: "Burgundy" },
+  { id: "#f51f29", label: "Red" },
+  { id: "#e50070", label: "Fuchsia" },
+  { id: "#f2a0cc", label: "Pink" },
+  { id: "#7251ad", label: "Purple" },
+  { id: "#55247c", label: "Dark Purple" },
+  { id: "#76504a", label: "Brown" },
+  { id: "#858585", label: "Grey" },
+  { id: "#ffffff", label: "White" },
+] as const;
+
+export const editorColorOptions: string[] = editorColorDefinitions.map(
+  (color) => color.id,
+);
 
 export const editorAlignmentOptions: EditorTextAlign[] = [
   "left",
@@ -700,6 +741,7 @@ const createSideState = (
   const defaultStyle = createSideTextStyle();
 
   return {
+    pageLayout: "blank",
     recipient: card.defaultRecipient[currentLanguage],
 
     sender: card.defaultSender[currentLanguage],
@@ -1039,6 +1081,10 @@ function normalizeTextBox(
       0,
     ),
 
+    verticalAlign:
+      candidate.verticalAlign === "top" || candidate.verticalAlign === "bottom"
+        ? candidate.verticalAlign
+        : "middle",
     zIndex: clampFinite(
       Number(candidate.zIndex ?? fallbackZIndex),
       1,
@@ -1167,6 +1213,11 @@ function normalizeSideState(
   );
 
   return {
+    pageLayout:
+      candidate.pageLayout === "single-text" ||
+      candidate.pageLayout === "triple-text"
+        ? candidate.pageLayout
+        : "blank",
     recipient:
       typeof candidate.recipient === "string"
         ? candidate.recipient
@@ -1444,6 +1495,13 @@ export function editorReducer(
       };
     }
 
+    case "SET_PAGE_LAYOUT": {
+      const nextDraft = setSideState(state.draft, state.draft.side, {
+        pageLayout: action.layout,
+      });
+
+      return pushHistory(state, nextDraft);
+    }
     case "HIDE_STICKER_SLOT": {
       const currentState = getSideState(state.draft, state.draft.side);
 
@@ -1531,6 +1589,13 @@ export function editorReducer(
             TEXT_BOX_ROTATION_MAX,
             textBox.rotation,
           ),
+
+          verticalAlign:
+            action.changes.verticalAlign === "top" ||
+            action.changes.verticalAlign === "middle" ||
+            action.changes.verticalAlign === "bottom"
+              ? action.changes.verticalAlign
+              : textBox.verticalAlign,
 
           style:
             action.changes.style !== undefined
