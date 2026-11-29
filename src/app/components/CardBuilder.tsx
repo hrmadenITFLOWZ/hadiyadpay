@@ -738,7 +738,7 @@ export default function CardBuilder({
       },
     });
 
-    setActiveTool("stickers");
+    setActiveTool(null);
 
     setSelectedLayer("sticker");
 
