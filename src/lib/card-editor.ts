@@ -28,7 +28,25 @@ export type EditorTextLayer = "recipient" | "sender" | "message";
 
 export type EditorTextAlign = "left" | "center" | "right";
 
-export type EditorTextFontFamily = "sans" | "serif" | "mono";
+export type EditorTextFontFamily =
+  | "fuzzy-bubbles"
+  | "life-savers-bold"
+  | "poppins-regular"
+  | "poppins-bold"
+  | "dancing-script"
+  | "architects-daughter"
+  | "reenie-beanie"
+  | "grandstander"
+  | "delicious-handrawn"
+  | "chewy"
+  | "gloria-hallelujah"
+  | "handlee"
+  | "kalam"
+  | "la-belle-aurore"
+  | "nanum-brush-script"
+  | "nothing-you-could-do"
+  | "square-peg"
+  | "swanky-and-moo-moo";
 
 export type EditorPreviewMode = "edit" | "clean" | "full";
 
@@ -396,10 +414,34 @@ export const editorAlignmentOptions: EditorTextAlign[] = [
 ];
 
 export const editorFontOptions: EditorTextFontFamily[] = [
-  "sans",
-  "serif",
-  "mono",
+  "fuzzy-bubbles",
+  "life-savers-bold",
+  "poppins-regular",
+  "poppins-bold",
+  "dancing-script",
+  "architects-daughter",
+  "reenie-beanie",
+  "grandstander",
+  "delicious-handrawn",
+  "chewy",
+  "gloria-hallelujah",
+  "handlee",
+  "kalam",
+  "la-belle-aurore",
+  "nanum-brush-script",
+  "nothing-you-could-do",
+  "square-peg",
+  "swanky-and-moo-moo",
 ];
+
+export function isEditorTextFontFamily(
+  value: unknown,
+): value is EditorTextFontFamily {
+  return (
+    typeof value === "string" &&
+    editorFontOptions.includes(value as EditorTextFontFamily)
+  );
+}
 
 const clamp = (value: number, min: number, max: number): number =>
   Math.min(Math.max(value, min), max);
@@ -434,7 +476,7 @@ const createDefaultTextStyle = (color = "#fef3c7"): EditorTextStyle => ({
 
   size: 30,
 
-  family: "sans",
+  family: "fuzzy-bubbles",
 
   bold: false,
 
@@ -734,10 +776,17 @@ function normalizeTextStyle(
       ? (style as Partial<EditorTextStyle>)
       : {};
 
-  const familyValue: EditorTextFontFamily =
-    safeStyle.family === "serif" || safeStyle.family === "mono"
-      ? safeStyle.family
-      : "sans";
+  const legacyFamilyMap: Record<string, EditorTextFontFamily> = {
+    sans: "poppins-regular",
+    serif: "life-savers-bold",
+    mono: "nothing-you-could-do",
+  };
+
+  const familyValue: EditorTextFontFamily = editorFontOptions.includes(
+    safeStyle.family as EditorTextFontFamily,
+  )
+    ? (safeStyle.family as EditorTextFontFamily)
+    : (legacyFamilyMap[String(safeStyle.family)] ?? "fuzzy-bubbles");
 
   return {
     color:
@@ -1253,10 +1302,9 @@ export function editorReducer(
       };
 
       if (action.field === "family") {
-        nextTextStyle.family =
-          action.value === "serif" || action.value === "mono"
-            ? action.value
-            : "sans";
+        nextTextStyle.family = isEditorTextFontFamily(action.value)
+          ? action.value
+          : "fuzzy-bubbles";
       } else if (action.field === "bold") {
         nextTextStyle.bold = Boolean(action.value);
       } else if (action.field === "italic") {

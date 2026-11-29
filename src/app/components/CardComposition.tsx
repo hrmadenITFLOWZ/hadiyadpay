@@ -21,6 +21,8 @@ import {
 
 import { getCardProductionProfile } from "../../lib/card-production";
 
+import { editorFontDefinitionMap } from "../../lib/editor-fonts";
+
 import CardArtworkLayer from "./CardArtworkLayer";
 
 type SelectedEditorLayer = "photo" | "text" | "sticker";
@@ -117,14 +119,6 @@ interface StickerDragState {
 
   moved: boolean;
 }
-
-const fontFamilies = {
-  sans: "Arial, Helvetica, sans-serif",
-
-  serif: 'Georgia, "Times New Roman", serif',
-
-  mono: '"Courier New", monospace',
-} as const;
 
 const clampPosition = (value: number, min: number, max: number): number =>
   Math.min(max, Math.max(min, value));
@@ -589,9 +583,11 @@ export default function CardComposition({
           : `min(${style.size / 5}cqw, 6.5cqw)`
         : `${style.size / 4}cqw`,
 
-      fontFamily: fontFamilies[style.family],
+      fontFamily: editorFontDefinitionMap[style.family].cssFamily,
 
-      fontWeight: style.bold ? 700 : 400,
+      fontWeight: style.bold
+        ? 700
+        : (editorFontDefinitionMap[style.family].weight ?? 400),
 
       fontStyle: style.italic ? "italic" : "normal",
 

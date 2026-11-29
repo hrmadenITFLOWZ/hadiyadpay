@@ -3,9 +3,12 @@
 import type { CardLanguage } from "../../../lib/card-types";
 
 import type {
+  EditorTextFontFamily,
   EditorTextLayer,
   EditorTextStyle,
 } from "../../../lib/card-editor";
+
+import { editorFontDefinitions } from "../../../lib/editor-fonts";
 
 interface TextControlsProps {
   currentLanguage: CardLanguage;
@@ -23,7 +26,7 @@ interface TextControlsProps {
 
   onSizeChange: (size: number) => void;
 
-  onFontFamilyChange: (family: "sans" | "serif" | "mono") => void;
+  onFontFamilyChange: (family: EditorTextFontFamily) => void;
 
   onToggleStyle: (key: "bold" | "italic" | "underline") => void;
 
@@ -257,8 +260,6 @@ const labels = {
   }
 >;
 
-const fontOptions = ["sans", "serif", "mono"] as const;
-
 const layerOptions: EditorTextLayer[] = ["recipient", "message", "sender"];
 
 export default function TextControls({
@@ -280,18 +281,6 @@ export default function TextControls({
   colorOptions,
 }: TextControlsProps) {
   const copy = labels[currentLanguage];
-
-  const fontLabel = (font: (typeof fontOptions)[number]) => {
-    if (font === "serif") {
-      return copy.elegant;
-    }
-
-    if (font === "mono") {
-      return copy.typewriter;
-    }
-
-    return copy.modern;
-  };
 
   return (
     <section className="space-y-3" aria-label={copy.section}>
@@ -416,28 +405,45 @@ export default function TextControls({
               {copy.font}
             </legend>
 
-            <div className="grid grid-cols-3 gap-2">
-              {fontOptions.map((font) => (
-                <button
-                  key={font}
-                  type="button"
-                  aria-pressed={style.family === font}
-                  onClick={() => onFontFamilyChange(font)}
-                  className={`min-h-10 rounded-xl border px-2 text-xs transition ${
-                    style.family === font
-                      ? "border-[#285347] bg-[#eef4f1] text-[#285347]"
-                      : "border-stone-200 bg-white text-stone-700 hover:border-stone-300"
-                  } ${
-                    font === "serif"
-                      ? "font-serif"
-                      : font === "mono"
-                        ? "font-mono"
-                        : "font-sans"
-                  } focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#285347]`}
-                >
-                  {fontLabel(font)}
-                </button>
-              ))}
+            <div className="max-h-[390px] space-y-2 overflow-y-auto overscroll-contain pr-1">
+              {editorFontDefinitions.map((font) => {
+                const active = style.family === font.id;
+
+                return (
+                  <button
+                    key={font.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => onFontFamilyChange(font.id)}
+                    className={`flex min-h-12 w-full items-center gap-3 rounded-xl border px-3 text-left transition ${
+                      active
+                        ? "border-[#285347] bg-[#eef4f1] text-[#173f35] shadow-sm"
+                        : "border-stone-200 bg-white text-stone-700 hover:border-[#285347]/35 hover:bg-[#fafcfb]"
+                    } focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#285347]`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 ${
+                        active ? "border-[#285347]" : "border-stone-400"
+                      }`}
+                    >
+                      {active && (
+                        <span className="h-3 w-3 rounded-full bg-[#285347]" />
+                      )}
+                    </span>
+
+                    <span
+                      className="min-w-0 text-[15px] leading-5"
+                      style={{
+                        fontFamily: font.cssFamily,
+                        fontWeight: font.weight ?? 400,
+                      }}
+                    >
+                      {font.label}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </fieldset>
 

@@ -1,4 +1,5 @@
-﻿import {
+import { isEditorTextFontFamily } from "./card-editor";
+import {
   createEditorRuntimeState,
   editorColorOptions,
   MAX_STICKERS_PER_SIDE,
@@ -103,8 +104,15 @@ function parseStyle(
     return fallback;
   }
 
-  const family: EditorTextFontFamily =
-    value.family === "serif" || value.family === "mono" ? value.family : "sans";
+  const legacyFamilyMap: Record<string, EditorTextFontFamily> = {
+    sans: "poppins-regular",
+    serif: "life-savers-bold",
+    mono: "nothing-you-could-do",
+  };
+
+  const family: EditorTextFontFamily = isEditorTextFontFamily(value.family)
+    ? value.family
+    : (legacyFamilyMap[String(value.family)] ?? fallback.family);
 
   return {
     color:
